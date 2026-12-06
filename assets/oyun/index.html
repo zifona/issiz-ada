@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d2e">
+<title>Issız Ada: Hayatta Kal</title>
+<style>
+  :root{
+    --bg1:#0b1d2e; --bg2:#13324a; --sand:#f2c879; --sun:#ff9a4d; --sea:#1d6f8c;
+    --txt:#f5efe3; --muted:#a9b9c6; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.12);
+    --red:#ef5b5b; --orange:#f5a142; --blue:#4fb3e8; --yellow:#f3d34a; --green:#5fcf80;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg1);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+  #app{position:relative;max-width:480px;height:100%;margin:0 auto;overflow:hidden;background:var(--bg1)}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column}
+  .screen.active{display:flex}
+  button{font-family:inherit;border:none;cursor:pointer;color:inherit}
+
+  /* ---------- ANA EKRAN ---------- */
+  #menu{background:linear-gradient(180deg,#1a1036 0%,#5a2a4f 30%,#e0734a 52%,#ffb35c 60%,#1d6f8c 61%,#0b3b52 80%,#0b1d2e 100%)}
+  .sun{position:absolute;left:50%;top:44%;width:150px;height:150px;margin-left:-75px;border-radius:50%;
+       background:radial-gradient(circle,#fff3c4 0%,#ffcf6b 45%,rgba(255,154,77,0) 70%);filter:blur(1px);animation:pulse 5s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.06)}}
+  .stars{position:absolute;inset:0 0 50% 0;background-image:radial-gradient(1.5px 1.5px at 20% 15%,#fff,transparent),radial-gradient(1px 1px at 70% 10%,#fff,transparent),radial-gradient(1px 1px at 40% 28%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 25%,#fff,transparent),radial-gradient(1px 1px at 10% 35%,#fff,transparent);opacity:.7}
+  .island{position:absolute;left:0;right:0;top:calc(61% - 70px);height:90px}
+  .waves{position:absolute;left:-50%;width:200%;height:14px;opacity:.35;
+         background:radial-gradient(ellipse 22px 3px at 30px 7px,rgba(255,255,255,.7) 60%,transparent 100%) 0 0/60px 14px repeat-x;animation:wave 6s linear infinite}
+  @keyframes wave{to{transform:translateX(25%)}}
+  .title-wrap{position:relative;z-index:2;text-align:center;margin-top:max(56px,env(safe-area-inset-top))}
+  .title-wrap .kicker{letter-spacing:.35em;font-size:12px;color:#ffd9a8;font-weight:600}
+  .title-wrap h1{font-size:56px;line-height:1;font-weight:900;letter-spacing:.02em;margin-top:8px;
+                 color:#fff4dc;text-shadow:0 4px 0 #b4492f,0 10px 30px rgba(0,0,0,.45)}
+  .title-wrap .sub{margin-top:10px;font-size:15px;color:#ffe7c7;opacity:.9}
+  .menu-bottom{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:24px 24px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  .record{align-self:center;background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-size:14px}
+  .record b{color:var(--sand)}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:16px;padding:5px}
+  .modes button{background:transparent;padding:10px 4px;border-radius:12px;font-size:15px;font-weight:700;color:#d7e3ec}
+  .modes button.on{background:#fff4dc;color:#3a1405;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .mode-desc{text-align:center;font-size:13px;color:#cfe0ea;margin-top:-4px;min-height:18px}
+  .btn-primary{background:linear-gradient(180deg,#ffb35c,#f0763b);color:#3a1405;font-weight:800;font-size:20px;padding:18px;border-radius:18px;
+               box-shadow:0 6px 0 #a3421c,0 12px 24px rgba(0,0,0,.35);transition:transform .08s}
+  .btn-primary:active{transform:translateY(4px);box-shadow:0 2px 0 #a3421c}
+  .btn-ghost{background:rgba(255,255,255,.1);border:1px solid var(--line);font-weight:600;font-size:16px;padding:14px;border-radius:16px}
+  .menu-row{display:flex;gap:12px}.menu-row .btn-ghost{flex:1}
+
+  /* ---------- OYUN EKRANI ---------- */
+  #game{background:linear-gradient(180deg,var(--bg2),var(--bg1))}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 16px 10px}
+  .day{font-size:22px;font-weight:800}.day small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .phase{display:flex;gap:6px}
+  .phase span{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+  .phase span.on{background:var(--sand);color:#3a2205;font-weight:700;border-color:transparent}
+  .phase span.done{opacity:.4;text-decoration:line-through}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .stat .lbl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+  .stat .lbl b{font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+  .stat.low{border-color:var(--red);animation:blink 1s infinite}
+  @keyframes blink{50%{background:rgba(239,91,91,.18)}}
+  .inv{display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+  .chip{font-size:13px;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+  .chip.on{border-color:var(--orange);color:#ffd59b}
+  .log{margin:10px 16px 0;flex:1;min-height:60px;overflow:auto;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}
+  .log p{margin-bottom:6px;color:var(--muted)}.log p:first-child{color:var(--txt)}
+  .use{display:flex;gap:8px;padding:10px 16px 0}
+  .use button{flex:1;padding:10px;border-radius:12px;background:rgba(95,207,128,.14);border:1px solid rgba(95,207,128,.4);font-size:14px;font-weight:600}
+  .use button.chest{background:rgba(243,211,74,.16);border-color:rgba(243,211,74,.5);color:#ffe9a3}
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 16px}
+  .act{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600}
+  .act .ic{font-size:24px}.act small{font-size:11px;color:var(--muted);font-weight:500}
+  .act:active:not(:disabled){transform:scale(.96);background:rgba(255,255,255,.14)}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  .build{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px max(14px,env(safe-area-inset-bottom))}
+  .build .act{background:rgba(245,161,66,.1);border-color:rgba(245,161,66,.35);font-size:12px}
+
+  /* ---------- DÖVÜŞ EKRANI ---------- */
+  #fight{background:#0e2233}
+  .f-head{padding:max(12px,env(safe-area-inset-top)) 16px 8px}
+  .f-name{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px;margin-bottom:6px}
+  .f-name small{font-size:12px;color:var(--muted);font-weight:600}
+  .hpbar{height:12px;border-radius:4px;background:#2a1a1a;border:2px solid #000;overflow:hidden}
+  .hpbar i{display:block;height:100%;background:linear-gradient(#ff7b6b,#d63a2f);transition:width .35s}
+  .stage{position:relative;flex:1;min-height:220px;overflow:hidden;
+         background:linear-gradient(180deg,#5ab8ff 0%,#9ad8ff 55%,#c9eeff 70%)}
+  .stage .cloud{position:absolute;background:#fff;height:16px;border-radius:2px;box-shadow:12px -10px 0 0 #fff,26px 0 0 0 #fff;opacity:.95;animation:drift 30s linear infinite}
+  @keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(520px)}}
+  .stage .psun{position:absolute;top:30px;right:40px;width:48px;height:48px;background:#ffe066;box-shadow:0 0 0 6px rgba(255,224,102,.35);border-radius:4px}
+  .stage .far{position:absolute;bottom:104px;left:58%;width:110px;height:26px;background:#5f9e8a;border-radius:60px 60px 0 0;opacity:.8}
+  .stage .sea{position:absolute;left:0;right:0;bottom:70px;height:34px;background:repeating-linear-gradient(90deg,#2b8fd1 0 16px,#3aa0e0 16px 32px)}
+  .stage .ground{position:absolute;left:0;right:0;bottom:0;height:72px;
+      background-color:#d9944a;
+      background-image:linear-gradient(#57c24a 0 10px,#3c8f34 10px 14px,transparent 14px),
+        repeating-linear-gradient(90deg,transparent 0 30px,#8a4f1c 30px 32px),
+        repeating-linear-gradient(0deg,#d9944a 0 27px,#8a4f1c 27px 29px);
+      background-size:100% 100%,64px 100%,100% 100%;background-position:0 0,0 14px,0 14px}
+  .stage .palm{position:absolute;bottom:70px;left:44%;width:12px;height:90px;background:repeating-linear-gradient(0deg,#8a5a2b 0 8px,#6b4320 8px 12px);border-radius:3px;opacity:.85}
+  .stage .palm::before{content:"";position:absolute;top:-14px;left:-34px;width:80px;height:24px;background:#2f9e44;border-radius:50% 50% 10% 10%;box-shadow:0 -6px 0 -2px #3cbf55}
+  .spr{position:absolute;bottom:70px;image-rendering:pixelated;image-rendering:crisp-edges;transition:transform .18s ease-out}
+  .spr.p{left:14%}.spr.e{right:14%}
+  .spr.idle{animation:bob .9s steps(2) infinite}
+  @keyframes bob{50%{translate:0 -3px}}
+  .spr.lunge-r{transform:translateX(90px)}.spr.lunge-l{transform:translateX(-90px)}
+  .spr.hit{animation:shake .35s}
+  @keyframes shake{0%,100%{filter:none;translate:0}20%{filter:brightness(4) saturate(0);translate:-6px 0}50%{translate:6px 0}80%{filter:brightness(2);translate:-3px 0}}
+  .spr.e.dive{bottom:34px;opacity:.35;transition:bottom .3s,opacity .3s}
+  .spr.dead{transform:rotate(90deg) translateX(30px);opacity:.6;transition:transform .5s,opacity .5s}
+  .float{position:absolute;font-weight:900;font-size:26px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;animation:up 1s ease-out forwards;z-index:3}
+  .float.crit{font-size:34px;color:#ffd84a}.float.miss{color:#cfd8dc;font-size:20px}.float.heal{color:#7dffa1;font-size:20px}
+  @keyframes up{to{transform:translateY(-60px);opacity:0}}
+  .badge{position:absolute;bottom:175px;font-size:26px;animation:pulse 0.6s infinite;z-index:2}
+  .f-me{padding:10px 16px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .f-me .stat{padding:8px 10px}
+  .f-log{margin:8px 16px 0;min-height:42px;font-size:14px;line-height:1.4;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .f-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
+  .skill{border-radius:14px;padding:12px 6px;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid rgba(0,0,0,.35);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .skill small{font-size:11px;font-weight:600;opacity:.85}
+  .skill:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+  .sk-atk{background:#e4573d;color:#fff}.sk-def{background:#3d8be4;color:#fff}
+  .sk-crit{background:#f2c12e;color:#3a2600}.sk-run{background:#46515c;color:#fff}
+
+  /* ---------- PENCERELER ---------- */
+  .modal{position:absolute;inset:0;z-index:10;background:rgba(5,12,20,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .box{width:100%;background:linear-gradient(180deg,#1c3a52,#10263a);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.9);opacity:0}}
+  .box .big{font-size:52px}.box h2{font-size:22px;margin:6px 0 8px}.box p{color:var(--muted);font-size:15px;line-height:1.5;margin-bottom:16px}
+  .box .btns{display:flex;flex-direction:column;gap:10px}
+  .box .btn-ad{background:linear-gradient(180deg,#6be08f,#2fa55a);color:#05290f;font-weight:800;font-size:17px;padding:15px;border-radius:14px}
+  .help{text-align:left;max-height:90%;overflow:auto}.help li{margin:0 0 8px 18px;color:var(--muted);font-size:14px;line-height:1.45}
+  .toast{position:absolute;left:50%;top:80px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:14px;z-index:20;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+  @media (max-height:700px){
+    .stat{padding:7px 10px}.stat .lbl{margin-bottom:4px}
+    .act{padding:6px 4px}.act .ic{font-size:20px}
+    .use button{padding:7px}.topbar{padding-bottom:6px}
+    .title-wrap h1{font-size:46px}.title-wrap{margin-top:36px}
+    .skill{padding:9px 6px}.stage{min-height:200px}
+    #menu{background:linear-gradient(180deg,#1a1036 0%,#5a2a4f 22%,#e0734a 38%,#ffb35c 45%,#1d6f8c 46%,#0b3b52 70%,#0b1d2e 100%)}
+    .sun{top:27%;width:120px;height:120px;margin-left:-60px}
+    .island{top:calc(46% - 70px)}
+    .waves.w1{top:48%!important}.waves.w2{top:54%!important}
+    .title-wrap h1{font-size:40px}.title-wrap .sub{font-size:14px;margin-top:6px}
+    .menu-bottom{gap:10px;padding-top:12px}
+    .btn-primary{padding:14px;font-size:18px}.btn-ghost{font-size:14px;padding:12px 8px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== ANA EKRAN ===== -->
+  <section id="menu" class="screen active">
+    <div class="stars"></div>
+    <div class="sun"></div>
+    <svg class="island" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <ellipse cx="200" cy="88" rx="150" ry="22" fill="#2a1a12"/>
+      <path d="M205 86 C 200 60, 196 40, 200 18" stroke="#2a1a12" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M200 20 C 180 8, 160 10, 145 22 M200 20 C 215 2, 240 4, 255 18 M200 20 C 190 30, 175 40, 170 55 M200 20 C 214 30, 228 40, 232 56 M200 20 C 198 6, 205 -2, 212 -4" stroke="#2a1a12" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M262 80 C 262 66, 268 60, 276 60 C 284 60, 290 66, 290 80 Z" fill="#2a1a12"/>
+    </svg>
+    <div class="waves w1" style="top:63%"></div>
+    <div class="waves w2" style="top:70%;animation-duration:9s;opacity:.2"></div>
+
+    <div class="title-wrap">
+      <div class="kicker">HAYATTA KAL</div>
+      <h1>ISSIZ<br>ADA</h1>
+      <div class="sub">Gemin battı. Korsanlara dikkat et.</div>
+    </div>
+
+    <div class="menu-bottom">
+      <div class="record" id="recordTxt" style="align-self:center">🏆 En iyi rekor: <b>0 gün</b></div>
+      <div class="modes" id="modes">
+        <button data-m="kolay">🌴 Kolay</button>
+        <button data-m="orta">🌊 Orta</button>
+        <button data-m="zor">🌋 Zor</button>
+      </div>
+      <div class="mode-desc" id="modeDesc"></div>
+      <button class="btn-ghost" id="btnContinue" style="display:none">↩ Oyuna Devam Et</button>
+      <button class="btn-primary" id="btnStart">▶ OYUNA BAŞLA</button>
+      <div class="menu-row">
+        <button class="btn-ghost" id="btnHelp">📖 Nasıl Oynanır</button>
+        <button class="btn-ghost" id="btnSound">🔊 Ses: Açık</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== OYUN EKRANI ===== -->
+  <section id="game" class="screen">
+    <div class="topbar">
+      <div class="day" id="dayTxt">1. Gün<small>Issız adadasın</small></div>
+      <div class="phase" id="phase"><span>Sabah</span><span>Öğle</span><span>Akşam</span></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="inv" id="inv"></div>
+    <div class="log" id="log"></div>
+    <div class="use">
+      <button id="btnEat">🍖 Ye</button>
+      <button id="btnDrink">💧 İç</button>
+      <button id="btnChest" class="chest">🎁 Sandık</button>
+    </div>
+    <div class="actions" id="actions"></div>
+    <div class="build" id="build"></div>
+  </section>
+
+  <!-- ===== DÖVÜŞ EKRANI ===== -->
+  <section id="fight" class="screen">
+    <div class="f-head">
+      <div class="f-name"><span id="eName">Korsan</span><small id="eHpTxt">30/30</small></div>
+      <div class="hpbar"><i id="eHp"></i></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="cloud" style="top:24px;left:0;width:40px"></div>
+      <div class="cloud" style="top:60px;left:0;width:30px;animation-delay:-14s;animation-duration:40s"></div>
+      <div class="psun"></div>
+      <div class="cloud" style="top:110px;left:0;width:50px;animation-delay:-24s;animation-duration:50s"></div>
+      <div class="cloud" style="top:170px;left:0;width:24px;animation-delay:-6s;animation-duration:36s"></div>
+      <div class="far"></div>
+      <div class="sea"></div>
+      <div class="palm"></div>
+      <div class="ground"></div>
+      <canvas id="cvP" class="spr p idle"></canvas>
+      <canvas id="cvE" class="spr e idle"></canvas>
+    </div>
+    <div class="f-me">
+      <div class="stat"><div class="lbl"><span>❤️ Can</span><b id="pHpTxt">100</b></div><div class="bar"><i id="pHp" style="background:var(--red)"></i></div></div>
+      <div class="stat"><div class="lbl"><span>⚡ Enerji</span><b id="pEnTxt">100</b></div><div class="bar"><i id="pEn" style="background:var(--yellow)"></i></div></div>
+    </div>
+    <div class="f-log" id="fLog"></div>
+    <div class="f-btns">
+      <button class="skill sk-atk" id="skAtk">⚔️ Saldır<small>⚡ -5</small></button>
+      <button class="skill sk-def" id="skDef">🛡️ Savun<small>⚡ +12 · hasar yarıya</small></button>
+      <button class="skill sk-crit" id="skCrit">💥 Kritik Vuruş<small>⚡ -20 · %55 isabet</small></button>
+      <button class="skill sk-run" id="skRun">🏃 Kaç<small>%50 şans</small></button>
+    </div>
+  </section>
+
+  <!-- ===== PENCERELER ===== -->
+  <div class="modal" id="mEvent"><div class="box" id="eventBox"></div></div>
+  <div class="modal" id="mOver"><div class="box">
+      <div class="big">💀</div>
+      <h2>Hayatta kalamadın</h2>
+      <p id="overTxt"></p>
+      <div class="btns">
+        <button class="btn-ad" id="btnRevive">🎬 Reklam izle, ikinci şans</button>
+        <button class="btn-primary" id="btnRestart">↻ Yeniden Başla</button>
+        <button class="btn-ghost" id="btnMenu">Ana Ekran</button>
+      </div>
+  </div></div>
+  <div class="modal" id="mHelp"><div class="box help">
+      <h2 style="text-align:center">📖 Nasıl Oynanır</h2>
+      <ul style="margin:12px 0 16px">
+        <li>Her gün <b>3 hamle</b> hakkın var: sabah, öğle, akşam.</li>
+        <li>Yiyecek, su ve odun topla. <b>Ye / İç</b> düğmeleri hamle harcamaz.</li>
+        <li>Akşam olunca gece başlar: açlık ve susuzluk artar.</li>
+        <li><b>Ateş</b> geceyi güvenli geçirir, <b>barınak</b> fırtınadan korur, <b>mızrak</b> dövüşte daha sert vurur.</li>
+        <li>Keşfe çıkınca ya da gece <b>korsanlar</b> saldırabilir. Dövüşte sırayla hamle yaparsın.</li>
+        <li>Korsan <b>kılıcını kaldırınca ⚠️</b> hemen <b>Savun</b>! Tam zamanında savunursan sersemler ve sıra yine sende olur.</li>
+        <li>Kritik Vuruş çok güçlüdür ama ıskalayabilir.</li>
+        <li>Günler geçtikçe yeni düşmanlar çıkar: 🦀 yengecin kabuğu serttir, 🐍 yılan zehirler, 🎯 nişancı nişan alır, 🐊 timsah suya dalar, 🍲 aşçı iyileşir. Her dövüşün başında ipucunu oku!</li>
+        <li>Can bitince oyun biter. Amaç: olabildiğince çok gün hayatta kalmak!</li>
+      </ul>
+      <div class="btns"><button class="btn-primary" id="btnHelpOk">Anladım</button></div>
+  </div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const chance = p => Math.random() < p;
+  const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+
+  // Kayıtlar: tarayıcıda localStorage, uygulamada telefonun hafızası (AdaKayit köprüsü)
+  const mem = {};
+  const store = {
+    get(k, d) { if (k in mem) return mem[k]; try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) {
+      mem[k] = v;
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+      try { if (window.AdaKayit) window.AdaKayit.postMessage(JSON.stringify({ k, v })); } catch {}
+    }
+  };
+  // Uygulama açılınca telefondaki kayıtlar buraya gönderilir
+  window.adaKayitYukle = data => {
+    try {
+      Object.assign(mem, data || {});
+      if (MODES[mem.ada_mode]) mode = mem.ada_mode;
+      if ("ada_sound" in mem) sound = !!mem.ada_sound;
+      renderMenu();
+    } catch {}
+  };
+
+  // ---- zorluk modları ----
+  const MODES = {
+    kolay: { name: "Kolay", desc: "Açlık yavaş, korsanlar zayıf. Yeni başlayanlar için.",
+             decay: 0.55, rate: 0.03, enemy: 0.75, storm: 0.6, regen: 10, starve: [10, 12], start: [95, 90, 2, 2] },
+    orta:  { name: "Orta",  desc: "Dengeli macera.",
+             decay: 0.8,  rate: 0.05, enemy: 1,    storm: 1,   regen: 8,  starve: [13, 16], start: [85, 80, 1, 2] },
+    zor:   { name: "Zor",   desc: "Ada acımasız. Sadece ustalar için.",
+             decay: 1,    rate: 0.07, enemy: 1.3,  storm: 1.25, regen: 6, starve: [15, 20], start: [80, 70, 1, 1] },
+  };
+  let mode = store.get("ada_mode", "kolay");
+  if (!MODES[mode]) mode = "kolay";
+  const M = () => MODES[S ? S.mode : mode];
+
+  const STATS = [
+    { key: "hp",     name: "Can",    icon: "❤️", color: "var(--red)" },
+    { key: "food",   name: "Tokluk", icon: "🍖", color: "var(--orange)" },
+    { key: "water",  name: "Su",     icon: "💧", color: "var(--blue)" },
+    { key: "energy", name: "Enerji", icon: "⚡", color: "var(--yellow)" },
+  ];
+
+  let S;
+  let sound = store.get("ada_sound", true);
+  let FAST = false; // testlerde animasyonsuz
+
+  function newState() {
+    const st = MODES[mode].start;
+    return { mode, day: 1, phase: 0, hp: 100, food: st[0], water: st[1], energy: 100,
+             wood: 0, meals: st[2], bottles: st[3], fire: false, shelter: 0, rod: false, spear: false,
+             wins: 0, poison: 0, chestDay: -99, revived: false, over: false, inFight: false, afterFight: null, log: [] };
+  }
+
+  let actx;
+  function beep(freq = 440, dur = 0.08, type = "sine") {
+    if (!sound || FAST) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = 0.06;
+      o.connect(g); g.connect(actx.destination); o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+      o.stop(actx.currentTime + dur);
+    } catch {}
+  }
+  const later = (ms, fn) => FAST ? fn() : setTimeout(fn, ms);
+
+  function say(msg) { S.log.unshift(msg); S.log = S.log.slice(0, 30); }
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1400); }
+
+  const hard = () => 1 + (S.day - 1) * M().rate;
+  const scarce = () => S.day * (M().rate / 0.07);
+  function spend(energy) {
+    S.energy = clamp(S.energy - energy);
+    S.food = clamp(S.food - 5 * hard() * M().decay);
+    S.water = clamp(S.water - 7 * hard() * M().decay);
+  }
+
+  const ACTIONS = [
+    { id: "fish", icon: "🎣", name: "Balık tut", cost: 15, run() {
+        const p = Math.max(0.3, (S.rod ? 0.85 : 0.5) - scarce() * 0.012);
+        if (chance(p)) { const n = S.rod ? rnd(1, 2) : 1; S.meals += n; say(`🎣 ${n} balık yakaladın.`); beep(660); }
+        else say("🎣 Balıklar oltaya gelmedi." + (S.rod ? "" : " Bir olta yapsan iyi olur."));
+    }},
+    { id: "fruit", icon: "🥥", name: "Meyve topla", cost: 10, run() {
+        if (chance(Math.max(0.25, 0.8 - scarce() * 0.025))) { S.meals += 1; say("🥥 Hindistan cevizi ve meyve buldun."); beep(620); }
+        else say("🥥 Ağaçlar boş çıktı. Ada tükeniyor...");
+    }},
+    { id: "water", icon: "🫙", name: "Su topla", cost: 10, run() {
+        const n = scarce() > 12 && chance(0.4) ? 1 : rnd(1, 2); S.bottles += n; say(`🫙 Kaynaktan ${n} kap su doldurdun.`); beep(700);
+    }},
+    { id: "wood", icon: "🪵", name: "Odun topla", cost: 15, run() {
+        const n = rnd(2, 3); S.wood += n; say(`🪵 ${n} odun topladın.`); beep(500);
+    }},
+    { id: "explore", icon: "🧭", name: "Keşfet", cost: 20, run() { explore(); } },
+    { id: "rest", icon: "😴", name: "Dinlen", cost: -30, run() { say("😴 Gölgede dinlendin. Enerjin toplandı."); } },
+  ];
+
+  const BUILDS = [
+    { id: "fire", icon: "🔥", name: "Ateş", need: 2, can: () => !S.fire,
+      run() { S.fire = true; say("🔥 Ateş yaktın. Bu gece sıcak ve güvende olacaksın."); } },
+    { id: "shelter", icon: "🛖", name: "Barınak", need: () => 4 + S.shelter * 2, can: () => S.shelter < 3,
+      run() { S.shelter++; say(`🛖 Barınağı güçlendirdin (seviye ${S.shelter}/3).`); } },
+    { id: "rod", icon: "🪝", name: "Olta", need: 3, can: () => !S.rod,
+      run() { S.rod = true; say("🪝 Bir olta yaptın. Balık tutmak artık çok daha kolay."); } },
+    { id: "spear", icon: "🔱", name: "Mızrak", need: 4, can: () => !S.spear,
+      run() { S.spear = true; say("🔱 Sivri bir mızrak yaptın. Korsanlara daha sert vuracaksın!"); } },
+  ];
+  const needOf = b => typeof b.need === "function" ? b.need() : b.need;
+
+  function explore() {
+    const r = Math.random();
+    if (r < 0.25) { const w = rnd(1, 3), m = rnd(0, 1), b = rnd(0, 1); S.wood += w; S.meals += m; S.bottles += b;
+      say(`🧭 Kıyıda bir enkaz buldun: ${w} odun${m ? ", 1 yiyecek" : ""}${b ? ", 1 kap su" : ""}.`); beep(880); }
+    else if (r < 0.45) { startFight(); }
+    else if (r < 0.55) { showEvent(EVENTS.boar); }
+    else if (r < 0.65) { const d = Math.round(10 * M().storm); S.hp = clamp(S.hp - d); say(`🧭 Kayalıklarda düşüp yaralandın. (-${d} can)`); beep(200, .15, "square"); }
+    else if (r < 0.8) { showEvent(EVENTS.cave); }
+    else say("🧭 Adanın iç kısımlarını gezdin ama işe yarar bir şey bulamadın.");
+  }
+
+  const EVENTS = {
+    boar: { icon: "🐗", title: "Yaban domuzu!", text: "Çalıların arasından öfkeli bir yaban domuzu fırladı.",
+      choices: [
+        { label: "⚔️ Mücadele et", run() { if (chance(S.spear ? 0.75 : 0.5)) { S.meals += 3; say("🐗 Domuzu alt ettin! 3 öğünlük et kazandın."); }
+                                          else { const d = Math.round(20 * M().enemy); S.hp = clamp(S.hp - d); say(`🐗 Domuz seni fena yaraladı. (-${d} can)`); } } },
+        { label: "🏃 Kaç", run() { S.energy = clamp(S.energy - 10); say("🏃 Koşarak kaçtın. Yoruldun ama güvendesin."); } },
+      ]},
+    cave: { icon: "🕳️", title: "Karanlık bir mağara", text: "Mağaranın içinden su damlama sesleri geliyor.",
+      choices: [
+        { label: "🔦 İçeri gir", run() { if (chance(0.6)) { S.bottles += 3; say("🕳️ Temiz bir yeraltı kaynağı buldun! +3 kap su."); }
+                                        else { const d = Math.round(12 * M().enemy); S.hp = clamp(S.hp - d); say(`🕳️ Yarasalar saldırdı, zor kaçtın. (-${d} can)`); } } },
+        { label: "↩️ Uzak dur", run() { say("↩️ Risk almadın ve geri döndün."); } },
+      ]},
+    bottle: { icon: "🍾", title: "Şişede mesaj", text: "Kıyıya içinde harita olan bir şişe vurdu. Haritada bir sandık işaretli.",
+      choices: [
+        { label: "🗺️ Sandığı ara (enerji -20)", run() { S.energy = clamp(S.energy - 20);
+            if (chance(0.7)) { S.meals += 2; S.bottles += 2; S.wood += 2; say("🗺️ Sandığı buldun: 2 yiyecek, 2 su, 2 odun!"); }
+            else say("🗺️ Saatlerce kazdın ama sandık boş çıktı."); } },
+        { label: "🙈 Boş ver", run() { say("🍾 Şişeyi kumda bıraktın."); } },
+      ]},
+  };
+
+  function showEvent(ev) {
+    const box = $("eventBox");
+    box.innerHTML = `<div class="big">${ev.icon}</div><h2>${ev.title}</h2><p>${ev.text}</p><div class="btns"></div>`;
+    const wrap = box.querySelector(".btns");
+    ev.choices.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = i === 0 ? "btn-primary" : "btn-ghost";
+      b.textContent = c.label;
+      b.onclick = () => { c.run(); $("mEvent").classList.remove("show"); beep(520); afterChange(); };
+      wrap.appendChild(b);
+    });
+    $("mEvent").classList.add("show");
+  }
+
+  function night() {
+    const notes = [];
+    S.food = clamp(S.food - 20 * hard() * M().decay);
+    S.water = clamp(S.water - 25 * hard() * M().decay);
+    if (!S.fire) { const c = Math.round(8 * hard() * M().storm); S.hp = clamp(S.hp - c); notes.push(`ateşsiz gece üşüttü (-${c} can)`); }
+    if (chance(Math.min(0.45, (0.12 + S.day * 0.012) * M().storm))) {
+      const dmg = Math.round([25, 12, 5, 0][S.shelter] * hard() * M().storm);
+      S.hp = clamp(S.hp - dmg); S.bottles += 1;
+      notes.push(S.shelter ? `fırtına çıktı, barınağın korudu${dmg ? ` (-${dmg} can)` : ""}` : `fırtınada sırılsıklam oldun (-${dmg} can)`);
+    }
+    S.energy = clamp(S.energy + 45 + S.shelter * 10);
+    if (S.food > 30 && S.water > 30) S.hp = clamp(S.hp + M().regen + S.shelter * 2);
+    S.fire = false;
+    S.day++; S.phase = 0;
+    say(`🌙 Gece geçti${notes.length ? ": " + notes.join(", ") : ", sakin bir uyku çektin"}. ${S.day}. gün başladı.`);
+    beep(330, .2, "triangle");
+    if (S.hp <= 0) return;
+    if (S.day >= 4 && chance(0.12 * M().enemy)) { say("🏴‍☠️ Şafakta korsanlar kampına baskın yaptı!"); startFight(null, true); }
+    else if (chance(0.12)) showEvent(EVENTS.bottle);
+  }
+
+  function starve() {
+    const [f, w] = M().starve;
+    if (S.food <= 0) { S.hp = clamp(S.hp - f); say(`⚠️ Açlıktan bitkin düştün! (-${f} can)`); }
+    if (S.water <= 0) { S.hp = clamp(S.hp - w); say(`⚠️ Susuzluktan başın dönüyor! (-${w} can)`); }
+  }
+
+  function doAction(a) {
+    if (S.over || S.inFight) return;
+    if (a.cost > 0 && S.energy < a.cost) { toast("Yeterli enerjin yok, dinlen!"); beep(160, .12, "square"); return; }
+    if (a.cost < 0) { S.energy = clamp(S.energy - a.cost); S.food = clamp(S.food - 4 * hard() * M().decay); S.water = clamp(S.water - 5 * hard() * M().decay); }
+    else spend(a.cost);
+    a.run();
+    const cont = () => {
+      starve();
+      S.phase++;
+      if (S.phase >= 3 && S.hp > 0) night();
+      afterChange();
+    };
+    if (S.inFight) S.afterFight = cont; else cont();
+  }
+
+  function doBuild(b) {
+    if (S.over || S.inFight) return;
+    const n = needOf(b);
+    if (S.wood < n) { toast(`${n} odun gerekiyor`); return; }
+    S.wood -= n; b.run(); beep(560); afterChange();
+  }
+  function eat() {
+    if (S.meals <= 0) return toast("Hiç yiyeceğin yok");
+    if (S.food >= 100) return toast("Zaten tokusun");
+    S.meals--; S.food = clamp(S.food + 30); say("🍖 Karnını doyurdun. (+30 tokluk)"); beep(600); afterChange();
+  }
+  function drink() {
+    if (S.bottles <= 0) return toast("Hiç suyun yok");
+    if (S.water >= 100) return toast("Susamadın");
+    S.bottles--; S.water = clamp(S.water + 35); say("💧 Su içtin. (+35 su)"); beep(720); afterChange();
+  }
+
+  function afterChange() {
+    if (S.hp <= 0 && !S.over && !S.inFight) gameOver();
+    render();
+  }
+
+  const bestKey = m => "ada_best_" + m;
+  function gameOver() {
+    S.over = true;
+    const days = S.day, best = store.get(bestKey(S.mode), 0);
+    if (days > best) store.set(bestKey(S.mode), days);
+    $("overTxt").innerHTML = `<b>${M().name}</b> modda ıssız adada <b>${days} gün</b> dayandın.` +
+      (S.wins ? `<br>🏴‍☠️ ${S.wins} korsan yendin.` : "") +
+      (days > best ? "<br>🏆 Yeni rekor!" : `<br>Rekorun: ${best} gün`);
+    $("btnRevive").style.display = S.revived ? "none" : "";
+    beep(180, .4, "sawtooth");
+    $("mOver").classList.add("show");
+  }
+
+  // Gerçek uygulamada bu düğme ödüllü reklam (AdMob Rewarded) gösterir.
+  // ---- ödüllü reklam ----
+  // Uygulamada Flutter tarafı AdMob ödüllü reklamı gösterir ve sonucu window.adaOdul(true/false) ile bildirir.
+  // Tarayıcıda reklam 3 saniyelik bir geri sayımla taklit edilir.
+  let adBusy = false, adCb = null, adTimer = null;
+  window.adaOdul = ok => { clearTimeout(adTimer); adBusy = false; const cb = adCb; adCb = null; if (cb) cb(!!ok); };
+  function rewardedAd(btn, cb) {
+    if (adBusy) return;
+    adBusy = true; btn.disabled = true;
+    const label = btn.textContent;
+    const done = ok => { btn.disabled = false; btn.textContent = label; if (!ok) toast("Şu an reklam yok, biraz sonra tekrar dene"); cb(ok); };
+    if (window.AdaReklam) {
+      btn.textContent = "🎬 Reklam yükleniyor...";
+      adCb = done; adTimer = setTimeout(() => window.adaOdul(false), 20000);
+      try { window.AdaReklam.postMessage("odul"); } catch { window.adaOdul(false); }
+      return;
+    }
+    let k = FAST ? 0 : 3; btn.textContent = `🎬 Reklam oynatılıyor... ${k}`;
+    const tick = () => { k--; if (k <= 0) { adBusy = false; done(true); return; } btn.textContent = `🎬 Reklam oynatılıyor... ${k}`; setTimeout(tick, 700); };
+    FAST ? tick() : setTimeout(tick, 700);
+  }
+
+  function revive() {
+    rewardedAd($("btnRevive"), ok => {
+      if (!ok) return;
+      Object.assign(S, { hp: 50, food: Math.max(S.food, 50), water: Math.max(S.water, 50), energy: 80, over: false, revived: true });
+      say("✨ İkinci şans! Bir balıkçı teknesi sana erzak bıraktı.");
+      $("mOver").classList.remove("show"); render();
+    });
+  }
+
+  // Her 3 günde bir reklam karşılığı erzak sandığı
+  const CHEST_EVERY = 3;
+  const chestReady = () => S.day - S.chestDay >= CHEST_EVERY;
+  function chest() {
+    if (!chestReady() || S.over || S.inFight) return;
+    rewardedAd($("btnChest"), ok => {
+      if (!ok) return render();
+      S.chestDay = S.day; S.meals += 2; S.bottles += 2; S.wood += 1;
+      say("🎁 Kıyıya bir erzak sandığı vurdu: 2 yiyecek, 2 su, 1 odun!"); beep(880, .2, "triangle"); render();
+    });
+  }
+
+  /* =================== DÖVÜŞ =================== */
+  // Piksel karakterler: her harf bir renk, "." boş
+  const SPR_PLAYER = [
+    "....hhhh....",
+    "...hhhhhh...",
+    ".HHHHHHHHHH.",
+    "...ssssss..k",
+    "...sssese..k",
+    "...ssssss..k",
+    "....SSSS...k",
+    "..wwwwwwww.k",
+    ".swwwwwwwwsk",
+    ".swWwwwwWws.",
+    "..wwwwwwww..",
+    "...pppppp...",
+    "...pp..pp...",
+    "...pp..pp...",
+    "...ss..ss...",
+    "..SSS..SSS..",
+  ];
+  const PAL_PLAYER = { h:"#e8c15a", H:"#b08a2e", s:"#f1c27d", S:"#c99a5b", e:"#1b1b1b", w:"#6fa8dc", W:"#3d6f9e", p:"#8b5a2b", k:"#7a4a1e" };
+  const SPEAR_TIP = { k:"#7a4a1e", t:"#cfd8dc" };
+
+  const SPR_PIRATE = [
+    "...rrrrrr...",
+    "..rrrrrrrrR.",
+    "g.ssssssss.R",
+    "g.exssssss..",
+    "g.ssssssss..",
+    "g.bbbbbbbb..",
+    "g..bbbbbb...",
+    "g.tTtTtTtT..",
+    "GGsTtTtTtTs.",
+    "..stTtTtTts.",
+    "...TtTtTtT..",
+    "...pppppp...",
+    "...pp..pp...",
+    "...pp..pp...",
+    "..BBB..BBB..",
+    "..BBB..BBB..",
+  ];
+  const SPR_SNIPER = [
+    "...rrrrrr...",
+    "..rrrrrrrrR.",
+    "..ssssssss.R",
+    "..exssssss..",
+    "..ssssssss..",
+    "..bbbbbbbb..",
+    "...bbbbbb...",
+    "...tTtTtTt..",
+    "ddddDDsTtTs.",
+    "...stTtTtTs.",
+    "...TtTtTtT..",
+    "...pppppp...",
+    "...pp..pp...",
+    "...pp..pp...",
+    "..BBB..BBB..",
+    "..BBB..BBB..",
+  ];
+  const SPR_COOK = [
+    "...wwwwww...",
+    "..wwwwwwww..",
+    "...WWWWWW...",
+    "..ssssssss..",
+    "..esssses...",
+    "..ssssssss..",
+    "..bbbbbbbb..",
+    "g..bbbbbb...",
+    "g.wwwwwwww..",
+    "gGswwwwwwws.",
+    "..swwwwwwws.",
+    "...wwwwwww..",
+    "...pppppp...",
+    "...pp..pp...",
+    "..BBB..BBB..",
+    "..BBB..BBB..",
+  ];
+  const SPR_CRAB = [
+    "cc..........cc",
+    "cC..........Cc",
+    ".c...e..e...c.",
+    "..c..k..k..c..",
+    "...oooooooo...",
+    "..oooooooooo..",
+    ".oOooooooooOo.",
+    ".oooooooooooo.",
+    "..l.l....l.l..",
+    ".l..l....l..l.",
+  ];
+  const SPR_SNAKE = [
+    "..gg..........",
+    ".gegg.........",
+    "rgggg.........",
+    "...gg.........",
+    "...ggggggggg..",
+    "..gGgGgGgGgGg.",
+    ".gg.........gg",
+    ".gGgGgGgGgGgGg",
+    "..ggggggggggg.",
+  ];
+  const SPR_CROC = [
+    "...k.k..............",
+    ".gggggg.....GGGG....",
+    "geggggggggggggggggg.",
+    "wwwgggggGgGgGgGggggg",
+    "gggggggggggggggggggg",
+    "lllgggggggggggggg...",
+    "...gg..gg...gg..gg..",
+    "...gg..gg...gg..gg..",
+  ];
+  const PAL_PIRATE_BASE = { s:"#e0a875", e:"#1b1b1b", x:"#111111", b:"#3b2416", p:"#3a3a3a", g:"#d5dde0", G:"#c9a227", B:"#2a1a10", d:"#444444", D:"#7a4a1e", w:"#f5f5f5", W:"#cfcfcf" };
+
+  // kind: normal | armor (kabuk) | poison (zehir) | sniper (nişan) | dive (suya dalar) | healer (iyileşir)
+  const ENEMIES = {
+    tayfa:    { name: "Korsan Tayfa", day: 1, kind: "normal", pirate: true, hp: 30, atk: [5, 9], rows: SPR_PIRATE, scale: 6,
+                pal: { r:"#d23c3c", R:"#8e1f1f", T:"#24324f", t:"#eeeeee" },
+                meet: "🏴‍☠️ Kumsalda bir korsan tayfayla burun buruna geldin!", tip: "Kılıcını kaldırınca Savun.",
+                reward: { meals: 2, bottles: 1, wood: 0 } },
+    yengec:   { name: "Dev Yengeç", day: 2, kind: "armor", hp: 28, atk: [5, 8], rows: SPR_CRAB, scale: 6,
+                pal: { c:"#e85d3a", C:"#b83a20", e:"#ffffff", k:"#e85d3a", o:"#f07a4a", O:"#c4502c", l:"#b83a20" },
+                meet: "🦀 Kayaların arasından kocaman bir yengeç çıktı!", tip: "Kabuğu sert: normal vuruş az işler, Kritik Vuruş kullan.",
+                reward: { meals: 3, bottles: 0, wood: 0 } },
+    yilan:    { name: "Zehirli Yılan", day: 3, kind: "poison", hp: 20, atk: [3, 6], rows: SPR_SNAKE, scale: 6,
+                pal: { g:"#5cb85c", G:"#2e7d32", e:"#ffeb3b", r:"#e53935" },
+                meet: "🐍 Otların arasında tıslayan bir yılan var!", tip: "Isırırsa zehirlenirsin. Çabuk bitir.",
+                reward: { meals: 1, bottles: 1, wood: 0 } },
+    nisanci:  { name: "Korsan Nişancı", day: 4, kind: "sniper", pirate: true, hp: 24, atk: [6, 9], rows: SPR_SNIPER, scale: 6,
+                pal: { r:"#3f8f3f", R:"#255c25", T:"#3b3b3b", t:"#d8cfb8" },
+                meet: "🏴‍☠️ Tüfekli bir korsan seni gördü!", tip: "Nişan alınca 🎯 mutlaka Savun.",
+                reward: { meals: 1, bottles: 2, wood: 1 } },
+    lostromo: { name: "Korsan Lostromo", day: 5, kind: "normal", pirate: true, hp: 45, atk: [7, 11], rows: SPR_PIRATE, scale: 6,
+                pal: { r:"#2f7bd6", R:"#1b4b8a", T:"#5a2a2a", t:"#e8d9c0" },
+                meet: "🏴‍☠️ İri yarı bir korsan lostromo yolunu kesti!", tip: "Güçlü ama yavaş. Enerjini idareli kullan.",
+                reward: { meals: 2, bottles: 2, wood: 2 } },
+    timsah:   { name: "Timsah", day: 6, kind: "dive", hp: 42, atk: [7, 11], rows: SPR_CROC, scale: 6,
+                pal: { g:"#4e8f3a", G:"#2f5e22", e:"#ffeb3b", k:"#2f5e22", w:"#ffffff", l:"#9ccc65" },
+                meet: "🐊 Su kenarında bir timsah sana doğru sürünüyor!", tip: "Suya dalınca vuramazsın: Savun ve bekle.",
+                reward: { meals: 4, bottles: 0, wood: 0 } },
+    asci:     { name: "Korsan Aşçı", day: 7, kind: "healer", pirate: true, hp: 40, atk: [6, 10], rows: SPR_COOK, scale: 6,
+                pal: { r:"#ffffff", T:"#ffffff" },
+                meet: "🏴‍☠️ Elinde kepçeyle bir korsan aşçı geldi!", tip: "Yemek yiyip iyileşir. Hızlı ve sert vur.",
+                reward: { meals: 4, bottles: 1, wood: 0 } },
+    kaptan:   { name: "Kaptan Karasakal", day: 10, kind: "normal", pirate: true, boss: true, hp: 75, atk: [9, 14], rows: SPR_PIRATE, scale: 7,
+                pal: { r:"#1b1b1b", R:"#000000", T:"#a01d2b", t:"#c9a227", b:"#111111" },
+                meet: "☠️ Korsanların kaptanı Karasakal karşında!", tip: "Kaçamazsın. Savunmayı doğru zamanla.",
+                reward: { meals: 4, bottles: 4, wood: 3 } },
+  };
+
+  function drawSprite(cv, rows, pal, scale) {
+    const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+    cv.width = w * scale; cv.height = h * scale;
+    const c = cv.getContext("2d");
+    c.clearRect(0, 0, cv.width, cv.height);
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === "." || !pal[ch]) return;
+      c.fillStyle = pal[ch];
+      c.fillRect(x * scale, y * scale, scale, scale);
+    }));
+  }
+
+  let F = null; // dövüş durumu
+  function pickEnemy(pirateOnly) {
+    if (S.day >= 10 && chance(0.2)) return "kaptan";
+    const pool = Object.keys(ENEMIES).filter(k => !ENEMIES[k].boss && S.day >= ENEMIES[k].day && (!pirateOnly || ENEMIES[k].pirate));
+    return pool[rnd(0, pool.length - 1)];
+  }
+
+  function startFight(type, pirateOnly) {
+    const base = ENEMIES[type || pickEnemy(pirateOnly)];
+    const k = M().enemy * (1 + S.day * 0.03);
+    F = { base, hp: Math.round(base.hp * k), max: Math.round(base.hp * k), atk: base.atk.map(v => Math.round(v * k)),
+          defending: false, charging: false, stunned: false, submerged: false, heals: 2, busy: false, lost: false };
+    S.inFight = true; S.poison = 0;
+    say(base.meet);
+    const prow = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
+    drawSprite($("cvP"), prow, { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) }, 6);
+    drawSprite($("cvE"), base.rows, base.pirate ? { ...PAL_PIRATE_BASE, ...base.pal } : base.pal, base.scale);
+    $("cvP").className = "spr p idle"; $("cvE").className = "spr e idle";
+    document.querySelectorAll(".badge,.float").forEach(n => n.remove());
+    fLog(`${base.meet} İpucu: ${base.tip}`);
+    beep(300, .15, "square");
+    $("mEvent").classList.remove("show");
+    show("fight"); renderFight();
+  }
+
+  function fLog(t) { $("fLog").textContent = t; }
+  function floatTxt(target, txt, cls = "") {
+    if (FAST) return;
+    const st = $("stage"), cv = $(target);
+    const d = document.createElement("div");
+    d.className = "float " + cls; d.textContent = txt;
+    d.style.left = (cv.offsetLeft + cv.width / 2 - 20) + "px";
+    d.style.bottom = (70 + cv.height + 10) + "px";
+    st.appendChild(d); setTimeout(() => d.remove(), 1000);
+  }
+  function anim(id, cls, ms) { if (FAST) return; const el = $(id); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
+  function badge(icon) {
+    document.querySelectorAll(".badge").forEach(n => n.remove());
+    if (!icon || FAST) return;
+    const b = document.createElement("div"); b.className = "badge"; b.textContent = icon;
+    const cv = $("cvE");
+    b.style.right = "calc(14% + " + Math.max(0, cv.width / 2 - 16) + "px)";
+    b.style.bottom = (70 + cv.height + 12) + "px";
+    $("stage").appendChild(b);
+  }
+  function dive(on) { F.submerged = on; $("cvE").classList.toggle("dive", on); badge(on ? "🌊" : null); }
+
+  function renderFight() {
+    if (!F) return;
+    $("eName").textContent = F.base.name;
+    $("eHpTxt").textContent = `${F.hp}/${F.max}`;
+    $("eHp").style.width = (F.hp / F.max * 100) + "%";
+    $("pHpTxt").textContent = S.hp + (S.poison ? " ☠️" : ""); $("pHp").style.width = S.hp + "%";
+    $("pHp").style.background = S.poison ? "#8bc34a" : "var(--red)";
+    $("pEnTxt").textContent = S.energy; $("pEn").style.width = S.energy + "%";
+    const lock = F.busy;
+    $("skAtk").disabled = lock;
+    $("skDef").disabled = lock;
+    $("skCrit").disabled = lock || S.energy < 20;
+    $("skRun").disabled = lock || F.base.boss;
+    $("skRun").querySelector("small").textContent = F.base.boss ? "kaptandan kaçılmaz" : "%50 şans";
+  }
+
+  function playerDmg() { return rnd(8, 13) + (S.spear ? 6 : 0); }
+
+  function hitEnemy(dmg, crit) {
+    F.hp = Math.max(0, F.hp - dmg);
+    anim("cvP", "lunge-r", 220);
+    later(180, () => { anim("cvE", "hit", 350); floatTxt("cvE", (crit ? "KRİTİK " : "") + "-" + dmg, crit ? "crit" : ""); });
+    beep(crit ? 900 : 520, .1, "square");
+  }
+  function whiff(msg) { anim("cvP", "lunge-r", 220); later(180, () => floatTxt("cvE", "ISKA", "miss")); fLog(msg); beep(200, .1); }
+
+  function playerTurn(kind) {
+    if (!F || F.busy) return;
+    F.busy = true; F.defending = false;
+    if (kind === "atk") {
+      S.energy = clamp(S.energy - 5);
+      if (F.submerged) whiff("🌊 Timsah suyun altında, vuruşun boşa gitti!");
+      else {
+        let d = playerDmg();
+        if (F.base.kind === "armor") { d = Math.max(1, Math.round(d * 0.35)); hitEnemy(d, false); fLog(`🦀 Kabuk çok sert! Sadece ${d} hasar. Kritik Vuruş dene.`); }
+        else { hitEnemy(d, false); fLog(`⚔️ Saldırdın: ${d} hasar.`); }
+      }
+    } else if (kind === "crit") {
+      S.energy = clamp(S.energy - 20);
+      if (F.submerged) whiff("🌊 Timsah suyun altında, kritik vuruş boşa gitti!");
+      else if (chance(0.55)) {
+        const d = Math.round(playerDmg() * 2.2); hitEnemy(d, true);
+        fLog(F.base.kind === "armor" ? `💥 Kabuğu kırdın! ${d} hasar.` : `💥 Kritik vuruş! ${d} hasar.`);
+      } else whiff("💨 Kritik vuruş ıskaladı!");
+    } else if (kind === "def") {
+      F.defending = true; S.energy = clamp(S.energy + 12);
+      floatTxt("cvP", "🛡️", "heal"); fLog("🛡️ Savunmaya geçtin."); beep(420);
+    } else if (kind === "run") {
+      if (chance(0.5)) {
+        F.lost = S.meals > 0; if (F.lost) S.meals--;
+        fLog("🏃 Kaçmayı başardın!"); renderFight();
+        return later(700, () => endFight("run"));
+      }
+      fLog("🏃 Kaçamadın! Önünü kesti.");
+    }
+    renderFight();
+    if (F.hp <= 0) return later(700, () => endFight("win"));
+    later(kind === "def" ? 350 : 750, enemyTurn);
+  }
+
+  function enemyTurn() {
+    if (!F) return;
+    const b = F.base, k = b.kind;
+    // zehir her turda biraz can götürür
+    if (S.poison > 0) {
+      S.poison--; S.hp = clamp(S.hp - 4); floatTxt("cvP", "☠️ -4", "miss");
+      if (S.hp <= 0) { fLog("☠️ Zehir seni bitirdi..."); renderFight(); return later(800, () => endFight("lose")); }
+    }
+    const idle = msg => { fLog(msg); F.defending = false; F.busy = false; renderFight(); };
+    if (F.stunned) { F.stunned = false; return idle(`😵 ${b.name} sersemledi, sıra yine sende!`); }
+
+    let dmg = 0, msg, heavy = false;
+    const roll = () => rnd(F.atk[0], F.atk[1]);
+
+    if (k === "healer" && F.heals > 0 && F.hp < F.max * 0.5 && chance(0.6)) {
+      const h = Math.round(F.max * 0.3); F.hp = Math.min(F.max, F.hp + h); F.heals--;
+      floatTxt("cvE", "+" + h, "heal"); beep(700, .15, "triangle");
+      return idle(`🍲 Korsan aşçı bir kepçe yemek yiyip ${h} can topladı!`);
+    }
+    if (k === "dive") {
+      if (F.submerged) {
+        dive(false); heavy = true; dmg = Math.round(roll() * 1.8);
+        msg = F.defending ? null : `🐊 Timsah sudan fırlayıp ısırdı: ${dmg} hasar!`;
+      } else if (chance(0.28)) {
+        dive(true); beep(240, .2, "triangle");
+        return idle("🌊 Timsah suya daldı! Vuramazsın, Savun ve bekle.");
+      }
+    }
+    if (!heavy && k === "sniper") {
+      if (!F.charging) { F.charging = true; badge("🎯"); beep(250, .2, "sawtooth"); return idle("🎯 Nişancı tüfeğiyle sana nişan alıyor... SAVUN!"); }
+      F.charging = false; badge(null); heavy = true; dmg = Math.round(roll() * 2.2);
+      msg = F.defending ? null : `💥 Tüfek patladı! ${dmg} hasar aldın.`;
+    }
+    if (!heavy) {
+      if (F.charging) {
+        F.charging = false; badge(null); heavy = true; dmg = roll() * 2;
+        msg = F.defending ? null : `⚡ Güçlü darbe! ${dmg} hasar aldın.`;
+      } else if (chance({ normal: 0.3, healer: 0.25, armor: 0.2, poison: 0.15, dive: 0.15 }[k] || 0.3)) {
+        F.charging = true; badge("⚠️"); beep(250, .2, "sawtooth");
+        return idle(`⚠️ ${b.name} güçlü bir saldırıya hazırlanıyor... SAVUN!`);
+      } else {
+        dmg = roll();
+        if (F.defending) { dmg = Math.round(dmg * 0.5); msg = `🛡️ Darbeyi savuşturdun, sadece ${dmg} hasar.`; }
+        else msg = `🗡️ ${b.name} saldırdı: ${dmg} hasar.`;
+      }
+    }
+    if (heavy && F.defending) {
+      dmg = k === "sniper" ? 0 : Math.round(dmg * 0.25); F.stunned = true;
+      msg = k === "sniper" ? "🛡️ Kütüğün arkasına saklandın, mermi ıskaladı! Nişancı şaşırdı."
+                           : `🛡️ Mükemmel savunma! Darbeyi karşıladın (-${dmg}). ${b.name} sersemledi!`;
+    }
+    if (k === "poison" && dmg > 0 && !F.defending) { S.poison = 3; msg += " Zehirlendin! ☠️"; }
+
+    S.hp = clamp(S.hp - dmg);
+    anim("cvE", "lunge-l", 220);
+    if (dmg > 0) later(180, () => { anim("cvP", "hit", 350); floatTxt("cvP", "-" + dmg); });
+    beep(180, .1, "square");
+    fLog(msg);
+    F.defending = false;
+    if (S.hp <= 0) { renderFight(); return later(800, () => endFight("lose")); }
+    F.busy = false; renderFight();
+  }
+
+  function endFight(result) {
+    const base = F.base;
+    badge(null); $("cvE").classList.remove("dive");
+    if (result === "win") {
+      const r = base.reward; S.meals += r.meals; S.bottles += r.bottles; S.wood += r.wood; S.wins++;
+      const parts = [r.meals && `${r.meals} yiyecek`, r.bottles && `${r.bottles} su`, r.wood && `${r.wood} odun`].filter(Boolean).join(", ");
+      say(`🏆 ${base.name} yenildi! Ganimet: ${parts}.`);
+      beep(880, .25, "triangle");
+    } else if (result === "run") say(`🏃 ${base.name} karşısından kaçtın` + (F.lost ? ", ama kaçarken 1 yiyecek düşürdün." : "."));
+    else say(`💀 ${base.name} seni alt etti.`);
+    if (S.poison && S.hp > 0) say("🌿 Zehrin etkisi geçti.");
+    S.poison = 0;
+    F = null; S.inFight = false;
+    show("game");
+    const cont = S.afterFight; S.afterFight = null;
+    if (S.hp <= 0) afterChange();
+    else if (cont) cont(); else afterChange();
+  }
+
+  /* =================== ÇİZİM =================== */
+  function render() {
+    $("dayTxt").innerHTML = `${S.day}. Gün<small>${M().name} · ${S.shelter ? "🛖 Barınak " + S.shelter : "Barınak yok"}${S.fire ? " · 🔥" : ""}</small>`;
+    [...$("phase").children].forEach((el, i) => el.className = i < S.phase ? "done" : i === S.phase ? "on" : "");
+    $("stats").innerHTML = STATS.map(s => {
+      const v = S[s.key];
+      return `<div class="stat${v <= 20 ? " low" : ""}"><div class="lbl"><span>${s.icon} ${s.name}</span><b>${v}</b></div>
+              <div class="bar"><i style="width:${v}%;background:${s.color}"></i></div></div>`;
+    }).join("");
+    $("inv").innerHTML = `<span class="chip">🍖 ${S.meals} yiyecek</span><span class="chip">🫙 ${S.bottles} su</span>
+      <span class="chip">🪵 ${S.wood} odun</span>${S.rod ? '<span class="chip on">🪝 Olta</span>' : ""}${S.spear ? '<span class="chip on">🔱 Mızrak</span>' : ""}`;
+    $("log").innerHTML = S.log.map(l => `<p>${l}</p>`).join("");
+    $("btnEat").disabled = S.meals <= 0 || S.over;
+    $("btnDrink").disabled = S.bottles <= 0 || S.over;
+    if (!adBusy) {
+      $("btnChest").disabled = S.over || !chestReady();
+      $("btnChest").textContent = chestReady() ? "🎁 Sandık" : `🎁 ${CHEST_EVERY - (S.day - S.chestDay)} gün`;
+    }
+    $("actions").innerHTML = "";
+    ACTIONS.forEach(a => {
+      const b = document.createElement("button");
+      b.className = "act"; b.dataset.id = a.id;
+      b.innerHTML = `<span class="ic">${a.icon}</span>${a.name}<small>${a.cost > 0 ? "⚡-" + a.cost : "⚡+" + (-a.cost)}</small>`;
+      b.disabled = S.over || (a.cost > 0 && S.energy < a.cost);
+      b.onclick = () => doAction(a);
+      $("actions").appendChild(b);
+    });
+    $("build").innerHTML = "";
+    BUILDS.forEach(bd => {
+      const b = document.createElement("button");
+      const n = needOf(bd);
+      b.className = "act"; b.dataset.id = bd.id;
+      b.innerHTML = `<span class="ic">${bd.icon}</span>${bd.name}<small>${bd.can() ? "🪵 " + n : "✓ tamam"}</small>`;
+      b.disabled = S.over || !bd.can() || S.wood < n;
+      b.onclick = () => doBuild(bd);
+      $("build").appendChild(b);
+    });
+  }
+
+  function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
+  function renderMenu() {
+    [...$("modes").children].forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+    $("modeDesc").textContent = MODES[mode].desc;
+    $("recordTxt").innerHTML = `🏆 ${MODES[mode].name} rekor: <b>${store.get(bestKey(mode), 0)} gün</b>`;
+    $("btnSound").textContent = sound ? "🔊 Ses: Açık" : "🔇 Ses: Kapalı";
+    const canGo = S && !S.over;
+    $("btnContinue").style.display = canGo ? "" : "none";
+    $("btnStart").textContent = canGo ? "▶ YENİ OYUN" : "▶ OYUNA BAŞLA";
+  }
+
+  function start() {
+    S = newState(); F = null;
+    say("🌊 Gemin battı ve bu ıssız adanın kıyısında uyandın. Önce su ve yiyecek bul, akşama kadar ateş yakmayı unutma!");
+    $("mOver").classList.remove("show"); $("mEvent").classList.remove("show");
+    show("game"); render(); beep(520);
+  }
+
+  $("modes").onclick = e => { const m = e.target.closest("button")?.dataset.m; if (m) { mode = m; store.set("ada_mode", m); renderMenu(); beep(600); } };
+  $("btnStart").onclick = start;
+  $("btnRestart").onclick = start;
+  $("btnMenu").onclick = () => { $("mOver").classList.remove("show"); renderMenu(); show("menu"); };
+  $("btnRevive").onclick = revive;
+  $("btnHelp").onclick = () => $("mHelp").classList.add("show");
+  $("btnHelpOk").onclick = () => $("mHelp").classList.remove("show");
+  $("btnSound").onclick = () => { sound = !sound; store.set("ada_sound", sound); renderMenu(); beep(600); };
+  $("btnEat").onclick = eat;
+  $("btnChest").onclick = chest;
+  $("btnContinue").onclick = () => { if (S && !S.over) { show(S.inFight ? "fight" : "game"); render(); } };
+
+  // Android geri tuşu: uygulama çağırır. true = oyun içinde halledildi, false = uygulamadan çıkılabilir
+  window.adaGeri = () => {
+    const open = id => $(id).classList.contains("show"), on = id => $(id).classList.contains("active");
+    if (open("mHelp")) { $("mHelp").classList.remove("show"); return true; }
+    if (open("mOver")) { $("mOver").classList.remove("show"); renderMenu(); show("menu"); return true; }
+    if (open("mEvent") || on("fight")) return true;
+    if (on("game")) { renderMenu(); show("menu"); return true; }
+    return false;
+  };
+  $("btnDrink").onclick = drink;
+  $("skAtk").onclick = () => playerTurn("atk");
+  $("skDef").onclick = () => playerTurn("def");
+  $("skCrit").onclick = () => playerTurn("crit");
+  $("skRun").onclick = () => playerTurn("run");
+  renderMenu();
+
+  // test kancası
+  window.__ada = {
+    get S() { return S; }, get F() { return F; }, set fast(v) { FAST = v; },
+    setMode(m) { mode = m; }, start, startFight, playerTurn,
+    doAction: id => doAction(ACTIONS.find(a => a.id === id)),
+    doBuild: id => doBuild(BUILDS.find(b => b.id === id)), eat, drink, chest,
+  };
+})();
+</script>
+</body>
+</html>

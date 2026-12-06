@@ -1,0 +1,256 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+// ---------------------------------------------------------------------------
+// OYUN AYARLARI
+// ---------------------------------------------------------------------------
+const String oyunAdi = 'Issız Ada';
+const String oyunDosyasi = 'assets/oyun/index.html';
+const Color arkaPlanRengi = Color(0xFF0B1D2E);
+const Color anaRenk = Color(0xFFF0763B);
+
+/// Google'ın herkese açık TEST ödüllü reklamı. Gerçek reklam kimliği
+/// derleme sırasında GitHub Secrets'tan (ADMOB_ODULLU_ID) gelir.
+const String testOdulluReklamId = 'ca-app-pub-3940256099942544/5224354917';
+const String _odulluReklamAyari = String.fromEnvironment('ADMOB_ODULLU_ID');
+String get odulluReklamId =>
+    _odulluReklamAyari.isEmpty ? testOdulluReklamId : _odulluReklamAyari;
+
+/// Oyunun kayıtları telefonda bu önekle saklanır.
+const String kayitOneki = 'oyun_';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  runApp(const IssizAdaUygulamasi());
+}
+
+class IssizAdaUygulamasi extends StatelessWidget {
+  const IssizAdaUygulamasi({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: oyunAdi,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: anaRenk,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+        scaffoldBackgroundColor: arkaPlanRengi,
+      ),
+      home: const OyunEkrani(),
+    );
+  }
+}
+
+class OyunEkrani extends StatefulWidget {
+  const OyunEkrani({super.key});
+
+  @override
+  State<OyunEkrani> createState() => _OyunEkraniState();
+}
+
+class _OyunEkraniState extends State<OyunEkrani> {
+  late final WebViewController _web;
+  SharedPreferences? _kayitlar;
+  bool _sayfaHazir = false;
+  bool _acilisGosteriliyor = true;
+
+  RewardedAd? _reklam;
+  bool _reklamYukleniyor = false;
+  bool _reklamlarBasladi = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _web = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(arkaPlanRengi)
+      // Oyun bir ayarı kaydedince (rekor, mod, ses) buraya gönderir.
+      ..addJavaScriptChannel('AdaKayit', onMessageReceived: _kaydet)
+      // Oyun "reklam izle" düğmesine basılınca buraya haber verir.
+      ..addJavaScriptChannel('AdaReklam',
+          onMessageReceived: (_) => _odulluReklamGoster())
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            _sayfaHazir = true;
+            _kayitlariOyunaGonder();
+            if (mounted) setState(() => _acilisGosteriliyor = false);
+          },
+        ),
+      )
+      ..loadFlutterAsset(oyunDosyasi);
+
+    _kayitlariAc();
+    _reklamIzniVeBaslat();
+  }
+
+  // ---------------- Kayıtlar ----------------
+
+  Future<void> _kayitlariAc() async {
+    _kayitlar = await SharedPreferences.getInstance();
+    _kayitlariOyunaGonder();
+  }
+
+  void _kaydet(JavaScriptMessage mesaj) {
+    try {
+      final veri = jsonDecode(mesaj.message) as Map<String, dynamic>;
+      final anahtar = veri['k'];
+      if (anahtar is! String || anahtar.isEmpty) return;
+      _kayitlar?.setString('$kayitOneki$anahtar', jsonEncode(veri['v']));
+    } catch (_) {
+      // Bozuk mesajı yok say.
+    }
+  }
+
+  /// Telefonda saklanan rekor ve ayarları oyuna gönderir.
+  void _kayitlariOyunaGonder() {
+    final k = _kayitlar;
+    if (k == null || !_sayfaHazir) return;
+    final veriler = <String, dynamic>{};
+    for (final anahtar in k.getKeys()) {
+      if (!anahtar.startsWith(kayitOneki)) continue;
+      try {
+        veriler[anahtar.substring(kayitOneki.length)] =
+            jsonDecode(k.getString(anahtar) ?? 'null');
+      } catch (_) {}
+    }
+    _web.runJavaScript(
+        'window.adaKayitYukle && window.adaKayitYukle(${jsonEncode(veriler)});');
+  }
+
+  // ---------------- Reklamlar ----------------
+
+  /// Avrupa Birliği ve İngiltere'deki oyunculara Google'ın onay formunu
+  /// gösterir (zorunlu), ardından reklamları başlatır.
+  void _reklamIzniVeBaslat() {
+    try {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () {
+          ConsentForm.loadAndShowConsentFormIfRequired((FormError? _) {
+            _reklamlariBaslat();
+          });
+        },
+        (FormError _) => _reklamlariBaslat(),
+      );
+    } catch (_) {
+      _reklamlariBaslat();
+    }
+  }
+
+  Future<void> _reklamlariBaslat() async {
+    if (_reklamlarBasladi) return;
+    _reklamlarBasladi = true;
+    try {
+      await MobileAds.instance.initialize();
+      _odulluReklamYukle();
+    } catch (_) {
+      _reklamlarBasladi = false;
+    }
+  }
+
+  void _odulluReklamYukle() {
+    if (!_reklamlarBasladi || _reklam != null || _reklamYukleniyor) return;
+    _reklamYukleniyor = true;
+    RewardedAd.load(
+      adUnitId: odulluReklamId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _reklam = ad;
+          _reklamYukleniyor = false;
+        },
+        onAdFailedToLoad: (_) {
+          _reklamYukleniyor = false;
+          // Bir süre sonra yeniden dene.
+          Future.delayed(const Duration(seconds: 30), _odulluReklamYukle);
+        },
+      ),
+    );
+  }
+
+  void _odulluReklamGoster() {
+    final ad = _reklam;
+    if (ad == null) {
+      _oyunaSonucBildir(false);
+      _odulluReklamYukle();
+      return;
+    }
+    _reklam = null;
+    var odulKazanildi = false;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+        _oyunaSonucBildir(odulKazanildi);
+        _odulluReklamYukle();
+      },
+      onAdFailedToShowFullScreenContent: (ad, _) {
+        ad.dispose();
+        _oyunaSonucBildir(false);
+        _odulluReklamYukle();
+      },
+    );
+    ad.show(onUserEarnedReward: (_, __) => odulKazanildi = true);
+  }
+
+  void _oyunaSonucBildir(bool odul) {
+    _web.runJavaScript('window.adaOdul && window.adaOdul($odul);');
+  }
+
+  // ---------------- Geri tuşu ----------------
+
+  Future<void> _geriTusu() async {
+    try {
+      final sonuc = await _web.runJavaScriptReturningResult(
+          'window.adaGeri ? window.adaGeri() : false');
+      if (sonuc == true || sonuc.toString() == 'true') return;
+    } catch (_) {}
+    await SystemNavigator.pop();
+  }
+
+  @override
+  void dispose() {
+    _reklam?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _geriTusu();
+      },
+      child: Scaffold(
+        backgroundColor: arkaPlanRengi,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              WebViewWidget(controller: _web),
+              if (_acilisGosteriliyor)
+                const ColoredBox(
+                  color: arkaPlanRengi,
+                  child: Center(
+                    child: CircularProgressIndicator(color: anaRenk),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

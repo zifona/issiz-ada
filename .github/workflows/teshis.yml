@@ -51,6 +51,7 @@ jobs:
             echo "===== COKME ====="; grep -A40 -E "FATAL EXCEPTION|AndroidRuntime" logcat.txt | head -150 || true
             echo "===== FLUTTER ====="; grep -E " flutter |E/flutter|chromium" logcat.txt | head -60 || true
             echo "===== CALISIYOR MU ====="; adb shell pidof com.catwebtasarim.issiz_ada || echo "UYGULAMA KAPALI"
+            echo "===== EKRANDAKI YAZILAR ====="; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -30 || true
             adb exec-out screencap -p > ekran.png || true
 
       - uses: actions/upload-artifact@v4

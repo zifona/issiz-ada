@@ -42,6 +42,23 @@ if "com.google.android.gms.ads.APPLICATION_ID" not in m:
 manifest.write_text(m, encoding="utf-8")
 print("AndroidManifest.xml düzenlendi")
 
+# ---------------- R8 koruma kuralları ----------------
+# Release derlemede R8, Google reklam kütüphanesinin açılışta kullandığı WorkManager/Room
+# sınıflarını siliyordu; uygulama açılır açılmaz çöküyordu. Bu kurallar onları korur.
+Path("android/app/proguard-rules.pro").write_text("""
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class androidx.work.impl.** { *; }
+-keepclassmembers class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class androidx.startup.** { *; }
+-keep class * implements androidx.startup.Initializer { <init>(); }
+-keep class com.google.android.gms.ads.** { *; }
+-dontwarn com.google.android.gms.**
+""".lstrip(), encoding="utf-8")
+print("proguard-rules.pro yazıldı")
+
 # ---------------- build.gradle(.kts) ----------------
 kts = Path("android/app/build.gradle.kts")
 groovy = Path("android/app/build.gradle")
@@ -67,6 +84,10 @@ if kts.exists():
     buildTypes {'''
     if "signingConfigs {" not in g:
         g = g.replace("\n    buildTypes {", imza, 1)
+    if "proguard-rules.pro" not in g:
+        g = re.sub(r"(\n        release \{)",
+                   r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
+                   g, count=1)
     g = re.sub(
         r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
         'signingConfig = if (System.getenv("KEYSTORE_PATH") != null) '
@@ -96,6 +117,10 @@ elif groovy.exists():
     buildTypes {'''
     if "signingConfigs {" not in g:
         g = g.replace("\n    buildTypes {", imza, 1)
+    if "proguard-rules.pro" not in g:
+        g = re.sub(r"(\n        release \{)",
+                   r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
+                   g, count=1)
     g = re.sub(
         r"signingConfig\s*=?\s*signingConfigs\.debug",
         'signingConfig = System.getenv("KEYSTORE_PATH") != null ? '

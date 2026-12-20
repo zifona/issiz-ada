@@ -65,8 +65,19 @@
   .inv{display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
   .chip{font-size:13px;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
   .chip.on{border-color:var(--orange);color:#ffd59b}
-  .log{margin:10px 16px 0;flex:1;min-height:60px;overflow:auto;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}
-  .log p{margin-bottom:6px;color:var(--muted)}.log p:first-child{color:var(--txt)}
+  .camp{position:relative;flex:1;min-height:96px;margin:10px 16px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#5ab8ff}
+  .camp canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .caption{position:absolute;left:0;right:0;top:0;padding:7px 46px 16px 10px;font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000;
+           background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;pointer-events:none}
+  .logbtn{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.45);font-size:16px;z-index:2}
+  .camp .float{font-size:17px;z-index:3}
+  #game.busy .act,#game.busy .use button{filter:saturate(.6)}
+  .loglist{text-align:left;max-height:60vh;overflow:auto;margin-bottom:14px}
+  .loglist p{margin:0 0 8px;color:var(--muted);font-size:14px;line-height:1.45}.loglist p:first-child{color:var(--txt)}
+  .box input{width:100%;font:inherit;font-size:18px;padding:13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--txt);text-align:center;margin-bottom:14px;outline:none}
+  .box input:focus{border-color:var(--sand)}
+  .menu-top{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+  .namechip{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;color:#ffe7c7}
   .use{display:flex;gap:8px;padding:10px 16px 0}
   .use button{flex:1;padding:10px;border-radius:12px;background:rgba(95,207,128,.14);border:1px solid rgba(95,207,128,.4);font-size:14px;font-weight:600}
   .use button.chest{background:rgba(243,211,74,.16);border-color:rgba(243,211,74,.5);color:#ffe9a3}
@@ -174,7 +185,10 @@
     </div>
 
     <div class="menu-bottom">
-      <div class="record" id="recordTxt" style="align-self:center">🏆 En iyi rekor: <b>0 gün</b></div>
+      <div class="menu-top">
+        <div class="record" id="recordTxt">🏆 En iyi rekor: <b>0 gün</b></div>
+        <button class="namechip" id="btnName">👤 İsim ✏️</button>
+      </div>
       <div class="modes" id="modes">
         <button data-m="kolay">🌴 Kolay</button>
         <button data-m="orta">🌊 Orta</button>
@@ -198,7 +212,11 @@
     </div>
     <div class="stats" id="stats"></div>
     <div class="inv" id="inv"></div>
-    <div class="log" id="log"></div>
+    <div class="camp" id="camp">
+      <canvas id="campCv"></canvas>
+      <div class="caption" id="caption"></div>
+      <button class="logbtn" id="btnLog" aria-label="Olaylar">📜</button>
+    </div>
     <div class="use">
       <button id="btnEat">🍖 Ye</button>
       <button id="btnDrink">💧 İç</button>
@@ -267,6 +285,27 @@
       </ul>
       <div class="btns"><button class="btn-primary" id="btnHelpOk">Anladım</button></div>
   </div></div>
+  <div class="modal" id="mName"><div class="box">
+      <div class="big">🏝️</div>
+      <h2>Kazazedenin adı ne?</h2>
+      <p>Adın oyunda ve rekorlarında görünecek.</p>
+      <input id="nameInp" maxlength="14" autocomplete="off" placeholder="Adını yaz">
+      <div class="btns"><button class="btn-primary" id="btnNameOk">Tamam</button></div>
+  </div></div>
+  <div class="modal" id="mConfirm"><div class="box">
+      <div class="big">⚠️</div>
+      <h2>Yeni oyun başlasın mı?</h2>
+      <p id="confirmTxt"></p>
+      <div class="btns">
+        <button class="btn-primary" id="btnConfirmYes">Evet, yeni oyun</button>
+        <button class="btn-ghost" id="btnConfirmNo">Vazgeç, devam edeyim</button>
+      </div>
+  </div></div>
+  <div class="modal" id="mLog"><div class="box">
+      <h2>📜 Olanlar</h2>
+      <div class="loglist" id="logList"></div>
+      <div class="btns"><button class="btn-primary" id="btnLogOk">Kapat</button></div>
+  </div></div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -294,6 +333,7 @@
       Object.assign(mem, data || {});
       if (MODES[mem.ada_mode]) mode = mem.ada_mode;
       if ("ada_sound" in mem) sound = !!mem.ada_sound;
+      if (!S) loadGame();
       renderMenu();
     } catch {}
   };
@@ -322,11 +362,57 @@
   let sound = store.get("ada_sound", true);
   let FAST = false; // testlerde animasyonsuz
 
-  function newState() {
-    const st = MODES[mode].start;
-    return { mode, day: 1, phase: 0, hp: 100, food: st[0], water: st[1], energy: 100,
+  function newState(m = mode) {
+    const st = MODES[m].start;
+    return { mode: m, day: 1, phase: 0, hp: 100, food: st[0], water: st[1], energy: 100,
              wood: 0, meals: st[2], bottles: st[3], fire: false, shelter: 0, rod: false, spear: false,
-             wins: 0, poison: 0, chestDay: -99, revived: false, over: false, inFight: false, afterFight: null, log: [] };
+             wins: 0, poison: 0, chestDay: -99, revived: false, over: false, inFight: false, afterFight: null,
+             bestAtStart: store.get("ada_best_" + m, 0), recordToast: false, log: [] };
+  }
+
+  // ---- isim ----
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const playerName = () => store.get("ada_name", "") || "Kazazede";
+  let nameCb = null;
+  function askName(cb) {
+    nameCb = cb || null;
+    $("nameInp").value = store.get("ada_name", "");
+    $("mName").classList.add("show");
+    setTimeout(() => { try { $("nameInp").focus(); } catch {} }, 150);
+  }
+  function saveName() {
+    const v = $("nameInp").value.replace(/\s+/g, " ").trim().slice(0, 14) || "Kazazede";
+    store.set("ada_name", v);
+    $("mName").classList.remove("show");
+    try { $("nameInp").blur(); } catch {}
+    renderMenu(); if (S && $("game").classList.contains("active")) render();
+    const cb = nameCb; nameCb = null; if (cb) cb();
+  }
+
+  // ---- otomatik kayıt: her değişiklikten sonra oyun kaydedilir ----
+  const SAVE_KEY = "ada_save";
+  function saveGame() {
+    if (!S || FAST) return;
+    const fs = F ? Object.assign({}, F, { base: undefined, busy: false }) : null;
+    store.set(SAVE_KEY, JSON.parse(JSON.stringify({ S, F: fs })));
+  }
+  function loadGame() {
+    const sv = store.get(SAVE_KEY, null);
+    if (!sv || !sv.S || sv.S.over || !MODES[sv.S.mode]) return false;
+    S = Object.assign(newState(sv.S.mode), sv.S);
+    F = null;
+    if (S.inFight && sv.F && ENEMIES[sv.F.key]) F = Object.assign({}, sv.F, { base: ENEMIES[sv.F.key], busy: false });
+    else { S.inFight = false; S.afterFight = null; }
+    return true;
+  }
+
+  // ---- rekor: her yeni günde güncellenir ----
+  function updateBest() {
+    const k = "ada_best_" + S.mode, b = store.get(k, 0);
+    if (S.day > b) {
+      store.set(k, S.day);
+      if (S.bestAtStart > 0 && !S.recordToast) { S.recordToast = true; toast(`🏆 Yeni rekor: ${S.day} gün!`); beep(990, .3, "triangle"); }
+    }
   }
 
   let actx;
@@ -447,6 +533,7 @@
     if (S.food > 30 && S.water > 30) S.hp = clamp(S.hp + M().regen + S.shelter * 2);
     S.fire = false;
     S.day++; S.phase = 0;
+    updateBest();
     say(`🌙 Gece geçti${notes.length ? ": " + notes.join(", ") : ", sakin bir uyku çektin"}. ${S.day}. gün başladı.`);
     beep(330, .2, "triangle");
     if (S.hp <= 0) return;
@@ -460,36 +547,51 @@
     if (S.water <= 0) { S.hp = clamp(S.hp - w); say(`⚠️ Susuzluktan başın dönüyor! (-${w} can)`); }
   }
 
+  // Hamle: önce karakter işi yapar (animasyon), sonra sonuç hesaplanır ve gösterilir.
   function doAction(a) {
-    if (S.over || S.inFight) return;
+    if (S.over || S.inFight || animBusy()) return;
     if (a.cost > 0 && S.energy < a.cost) { toast("Yeterli enerjin yok, dinlen!"); beep(160, .12, "square"); return; }
-    if (a.cost < 0) { S.energy = clamp(S.energy - a.cost); S.food = clamp(S.food - 4 * hard() * M().decay); S.water = clamp(S.water - 5 * hard() * M().decay); }
-    else spend(a.cost);
-    a.run();
-    const cont = () => {
-      starve();
-      S.phase++;
-      if (S.phase >= 3 && S.hp > 0) night();
-      afterChange();
-    };
-    if (S.inFight) S.afterFight = cont; else cont();
+    playAnim(a.id, ANIM_DUR[a.id] || 900, null, () => {
+      if (S.over || S.inFight) return;
+      const before = { meals: S.meals, bottles: S.bottles, wood: S.wood };
+      if (a.cost < 0) { S.energy = clamp(S.energy - a.cost); S.food = clamp(S.food - 4 * hard() * M().decay); S.water = clamp(S.water - 5 * hard() * M().decay); }
+      else spend(a.cost);
+      a.run();
+      resultAnim(a.id, before);
+      if (S.inFight) S.afterFight = "action"; else finishAction();
+    });
+  }
+  // Hamlenin sonu: açlık, gün ilerlemesi, gece
+  function finishAction() {
+    starve();
+    S.phase++;
+    if (S.phase >= 3 && S.hp > 0) { const fire = S.fire; night(); playAnim("night", 1700, { fire }); }
+    afterChange();
   }
 
   function doBuild(b) {
-    if (S.over || S.inFight) return;
+    if (S.over || S.inFight || animBusy()) return;
     const n = needOf(b);
     if (S.wood < n) { toast(`${n} odun gerekiyor`); return; }
     S.wood -= n; b.run(); beep(560); afterChange();
+    playAnim("b_" + b.id, 1100, null, () => {
+      const fx = workX("b_" + b.id);
+      if (fx !== homeX()) playAnim("back", 500, { from: fx, item: null });
+    });
   }
   function eat() {
+    if (animBusy()) return;
     if (S.meals <= 0) return toast("Hiç yiyeceğin yok");
     if (S.food >= 100) return toast("Zaten tokusun");
     S.meals--; S.food = clamp(S.food + 30); say("🍖 Karnını doyurdun. (+30 tokluk)"); beep(600); afterChange();
+    playAnim("eat", 900);
   }
   function drink() {
+    if (animBusy()) return;
     if (S.bottles <= 0) return toast("Hiç suyun yok");
     if (S.water >= 100) return toast("Susamadın");
     S.bottles--; S.water = clamp(S.water + 35); say("💧 Su içtin. (+35 su)"); beep(720); afterChange();
+    playAnim("drink", 900);
   }
 
   function afterChange() {
@@ -500,11 +602,12 @@
   const bestKey = m => "ada_best_" + m;
   function gameOver() {
     S.over = true;
-    const days = S.day, best = store.get(bestKey(S.mode), 0);
-    if (days > best) store.set(bestKey(S.mode), days);
-    $("overTxt").innerHTML = `<b>${M().name}</b> modda ıssız adada <b>${days} gün</b> dayandın.` +
-      (S.wins ? `<br>🏴‍☠️ ${S.wins} korsan yendin.` : "") +
-      (days > best ? "<br>🏆 Yeni rekor!" : `<br>Rekorun: ${best} gün`);
+    const days = S.day;
+    updateBest();
+    const best = store.get(bestKey(S.mode), 0), isNew = days > S.bestAtStart;
+    $("overTxt").innerHTML = `<b>${esc(playerName())}</b>, ${M().name} modda ıssız adada <b>${days} gün</b> dayandı.` +
+      (S.wins ? `<br>🏴‍☠️ ${S.wins} düşman yendin.` : "") +
+      (isNew ? "<br>🏆 Yeni rekor!" : `<br>Rekorun: ${best} gün`);
     $("btnRevive").style.display = S.revived ? "none" : "";
     beep(180, .4, "sawtooth");
     $("mOver").classList.add("show");
@@ -550,6 +653,7 @@
       if (!ok) return render();
       S.chestDay = S.day; S.meals += 2; S.bottles += 2; S.wood += 1;
       say("🎁 Kıyıya bir erzak sandığı vurdu: 2 yiyecek, 2 su, 1 odun!"); beep(880, .2, "triangle"); render();
+      playAnim("chest", 1500);
     });
   }
 
@@ -721,21 +825,26 @@
   }
 
   function startFight(type, pirateOnly) {
-    const base = ENEMIES[type || pickEnemy(pirateOnly)];
+    const key = type || pickEnemy(pirateOnly), base = ENEMIES[key];
     const k = M().enemy * (1 + S.day * 0.03);
-    F = { base, hp: Math.round(base.hp * k), max: Math.round(base.hp * k), atk: base.atk.map(v => Math.round(v * k)),
+    F = { key, base, hp: Math.round(base.hp * k), max: Math.round(base.hp * k), atk: base.atk.map(v => Math.round(v * k)),
           defending: false, charging: false, stunned: false, submerged: false, heals: 2, busy: false, lost: false };
     S.inFight = true; S.poison = 0;
     say(base.meet);
-    const prow = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
-    drawSprite($("cvP"), prow, { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) }, 6);
-    drawSprite($("cvE"), base.rows, base.pirate ? { ...PAL_PIRATE_BASE, ...base.pal } : base.pal, base.scale);
-    $("cvP").className = "spr p idle"; $("cvE").className = "spr e idle";
-    document.querySelectorAll(".badge,.float").forEach(n => n.remove());
+    drawFightScene();
     fLog(`${base.meet} İpucu: ${base.tip}`);
     beep(300, .15, "square");
     $("mEvent").classList.remove("show");
     show("fight"); renderFight();
+  }
+  function drawFightScene() {
+    const base = F.base;
+    const prow = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
+    drawSprite($("cvP"), prow, { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) }, 6);
+    drawSprite($("cvE"), base.rows, base.pirate ? { ...PAL_PIRATE_BASE, ...base.pal } : base.pal, base.scale);
+    $("cvP").className = "spr p idle"; $("cvE").className = "spr e idle" + (F.submerged ? " dive" : "");
+    document.querySelectorAll(".badge,.float").forEach(n => n.remove());
+    if (F.submerged) badge("🌊"); else if (F.charging) badge(base.kind === "sniper" ? "🎯" : "⚠️");
   }
 
   function fLog(t) { $("fLog").textContent = t; }
@@ -774,6 +883,7 @@
     $("skCrit").disabled = lock || S.energy < 20;
     $("skRun").disabled = lock || F.base.boss;
     $("skRun").querySelector("small").textContent = F.base.boss ? "kaptandan kaçılmaz" : "%50 şans";
+    saveGame();
   }
 
   function playerDmg() { return rnd(8, 13) + (S.spear ? 6 : 0); }
@@ -897,14 +1007,272 @@
     S.poison = 0;
     F = null; S.inFight = false;
     show("game");
-    const cont = S.afterFight; S.afterFight = null;
+    const pend = S.afterFight; S.afterFight = null;
     if (S.hp <= 0) afterChange();
-    else if (cont) cont(); else afterChange();
+    else if (pend === "action") finishAction(); else afterChange();
   }
+
+  /* =================== KAMP SAHNESİ (canlı animasyonlar) =================== */
+  // Oyuncu bir hamle yaptığında karakter sahnede o işi yapar: olta atar, odun keser, su doldurur...
+  const ANIM_DUR = { fish: 1500, fruit: 1300, water: 1200, wood: 1300, explore: 1100, rest: 1300 };
+  let A = null;                 // şu an oynayan animasyon
+  const animQueue = [];         // sıradaki animasyonlar
+  const animBusy = () => !!A || animQueue.length > 0;
+  let CW = 100, CH = 40, CS = 3; // sahnenin piksel genişliği/yüksekliği ve ekran ölçeği
+
+  function playAnim(type, dur, data, done) {
+    if (FAST || !$("game").classList.contains("active")) { if (done) done(); return; }
+    animQueue.push({ type, dur, data: data || {}, done });
+    if (!A) nextAnim(performance.now());
+  }
+  function nextAnim(now) {
+    A = animQueue.shift() || null;
+    if (A) A.t0 = now;
+    $("game").classList.toggle("busy", !!A);
+  }
+  function tickAnim(now) {
+    if (A && now - A.t0 >= A.dur) {
+      const d = A.done; A = null;
+      if (d) d();
+      if (!A) nextAnim(now);
+    }
+  }
+
+  const L = () => ({ palm: Math.round(CW * .10), shelter: Math.round(CW * .21), wood: Math.round(CW * .38),
+                     fire: Math.round(CW * .52), home: Math.round(CW * .58), sea: Math.round(CW * .74), ground: CH - 8 });
+  const homeX = () => L().home;
+  function workX(type) {
+    const l = L();
+    return { fish: l.sea - 12, water: l.sea - 12, chest: l.sea - 12, fruit: l.palm + 3, wood: l.palm + 3,
+             explore: -14, rest: l.shelter + 15, b_fire: l.fire - 13, b_shelter: l.shelter + 15 }[type] ?? l.home;
+  }
+
+  // Hamlenin sonucu: kazanılanlar sahnede yazı olarak çıkar, karakter elinde taşıyarak kampa döner.
+  function resultAnim(type, before) {
+    const g = { meals: S.meals - before.meals, bottles: S.bottles - before.bottles, wood: S.wood - before.wood };
+    const item = g.meals > 0 ? (type === "fish" ? "fish" : "coco") : g.bottles > 0 ? "jar" : g.wood > 0 ? "logs" : null;
+    const parts = [g.meals > 0 && `🍖+${g.meals}`, g.bottles > 0 && `🫙+${g.bottles}`, g.wood > 0 && `🪵+${g.wood}`].filter(Boolean);
+    const from = workX(type);
+    if (parts.length) campFloat(parts.join(" "), Math.max(from, 4) + 6, "heal");
+    else if (type === "fish" || type === "fruit") campFloat("…", from + 6, "miss");
+    if (from !== homeX()) playAnim("back", type === "explore" ? 1000 : 650, { from, item });
+    else if (item) playAnim("carry", 500, { from, item });
+  }
+
+  function campFloat(txt, lx, cls) {
+    if (FAST) return;
+    const d = document.createElement("div");
+    d.className = "float " + (cls || ""); d.textContent = txt;
+    d.style.left = Math.max(0, lx * CS - 16) + "px";
+    d.style.top = Math.max(30, (L().ground - 26) * CS) + "px";
+    $("camp").appendChild(d); setTimeout(() => d.remove(), 1000);
+  }
+
+  function sizeCamp() {
+    const c = $("campCv"), box = $("camp");
+    const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return false;
+    CS = Math.max(2, Math.min(4, Math.floor(h / 40)));
+    const nw = Math.ceil(w / CS), nh = Math.ceil(h / CS);
+    if (c.width !== nw || c.height !== nh) { c.width = nw; c.height = nh; }
+    CW = nw; CH = nh;
+    return true;
+  }
+
+  function pose(now) {
+    const l = L(), home = l.home, a = A;
+    const step = Math.floor(now / 140) % 2 ? -1 : 0;
+    const out = { x: home, flip: false, y: 0, sit: false };
+    if (!a) return out;
+    const p = Math.min(1, (now - a.t0) / a.dur), walk = (f, t, q) => f + (t - f) * Math.max(0, Math.min(1, q));
+    switch (a.type) {
+      case "fish": case "water": case "chest": {
+        const to = workX(a.type); out.x = walk(home, to, p / .3); out.y = p < .3 ? step : 0; break; }
+      case "fruit": case "wood": {
+        const to = workX(a.type); out.x = walk(home, to, p / .35); out.flip = true;
+        out.y = p < .35 ? step : (a.type === "wood" && Math.floor(now / 110) % 2 ? 1 : 0); break; }
+      case "explore": out.x = walk(home, -14, p / .8); out.flip = true; out.y = step; break;
+      case "rest": { const to = workX("rest"); out.x = walk(home, to, p / .25); out.flip = true; out.sit = p > .25; out.y = out.sit ? 3 : step; break; }
+      case "night": out.x = workX("rest"); out.flip = true; out.sit = true; out.y = 3; break;
+      case "back": out.x = walk(a.data.from, home, p); out.flip = a.data.from > home; out.y = step; break;
+      case "b_fire": case "b_shelter": {
+        const to = workX(a.type); out.x = walk(home, to, p / .3); out.flip = to < home;
+        out.y = p < .3 ? step : (Math.floor(now / 110) % 2 ? 1 : 0); break; }
+      case "eat": case "drink": case "b_rod": case "b_spear": out.y = Math.floor(now / 120) % 2 ? 1 : 0; break;
+    }
+    return out;
+  }
+
+  function drawCamp(now) {
+    if (!S || !sizeCamp()) return;
+    const c = $("campCv").getContext("2d");
+    const W = CW, H = CH, l = L(), g = l.ground, a = A;
+    const p = a ? Math.min(1, (now - a.t0) / a.dur) : 0;
+    const P = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    const t = now / 1000, f3 = Math.floor(now / 120) % 3;
+    c.clearRect(0, 0, W, H);
+
+    // gökyüzü: sabah / öğle / akşam
+    const ph = Math.min(S.phase, 2);
+    const SKY = [["#ffc98f", "#9ad8ff"], ["#4aa8f0", "#bfe9ff"], ["#5a2a5f", "#ff9a5a"]][ph];
+    const grd = c.createLinearGradient(0, 0, 0, g); grd.addColorStop(0, SKY[0]); grd.addColorStop(1, SKY[1]);
+    c.fillStyle = grd; c.fillRect(0, 0, W, g);
+    const sp = [[.24, .62], [.5, .3], [.84, .55]][ph], sx = W * sp[0], sy = Math.max(5, (g - 6) * sp[1]);
+    const sunC = ph === 2 ? "#ff7a3a" : "#ffe066";
+    P(sx - 3, sy - 2, 6, 4, sunC); P(sx - 2, sy - 3, 4, 6, sunC);
+    for (let i = 0; i < 2; i++) {
+      const cx = ((t * 2 + i * W * .6) % (W + 24)) - 12, cy = 5 + i * 6;
+      P(cx, cy, 9, 2, "#ffffff"); P(cx + 2, cy - 1, 5, 1, "#ffffff");
+    }
+    // arkadaki deniz, kum, öndeki deniz
+    P(0, g - 5, W, 5, "#3aa0e0"); P(0, g - 5, W, 1, "#8fd3ff");
+    P(0, g, l.sea + 1, H - g, "#e8c07a");
+    for (let x = 2; x < l.sea; x += 5) P(x, g + 2 + (x % 3) * 2, 1, 1, "#cf9f55");
+    P(l.sea, g - 1, W - l.sea, H - g + 1, "#2b8fd1");
+    for (let x = l.sea; x < W; x += 6) P(x + (Math.floor(t * 4) % 6) - 3, g + 1 + (Math.floor(x / 6) % 2) * 3, 3, 1, "#8fd3ff");
+
+    // palmiye
+    const px = l.palm;
+    for (let i = 0; i < 15; i++) P(px + (i > 9 ? 1 : 0), g - 1 - i, 2, 1, i % 2 ? "#6b4320" : "#8a5a2b");
+    const ty = g - 16;
+    [[-6, 1, 6], [3, 1, 6], [-8, 2, 3], [7, 2, 3], [-9, 3, 2], [9, 3, 2], [-3, 0, 8]].forEach(([dx, dy, w]) => P(px + dx, ty + dy, w, 1, "#2f9e44"));
+    P(px - 2, ty + 1, 3, 1, "#3cbf55"); P(px + 2, ty + 1, 3, 1, "#3cbf55");
+    const cocoFall = a && a.type === "fruit" && p > .45;
+    P(px - 1, ty + 2, 2, 2, "#6b4320");
+    if (!cocoFall) P(px + 2, ty + 2, 2, 2, "#6b4320");
+    else { const q = Math.min(1, (p - .45) / .3); P(px + 2 + q * 2, ty + 2 + q * (g - 2 - ty - 2), 2, 2, "#6b4320"); }
+
+    // barınak (seviyeye göre)
+    const shx = l.shelter, lv = S.shelter;
+    if (lv === 1) {
+      for (let i = 0; i < 10; i++) P(shx + i, g - 10 + i, 1, 10 - i, i % 2 ? "#8a5a2b" : "#a86b2c");
+      P(shx, g - 11, 4, 1, "#2f9e44"); P(shx + 2, g - 10, 3, 1, "#3cbf55");
+    } else if (lv >= 2) {
+      const w = lv === 3 ? 15 : 13;
+      P(shx, g - 6, w, 6, "#b07a3a");
+      for (let x = 0; x < w; x += 3) P(shx + x, g - 6, 1, 6, "#8a5a2b");
+      const mid = Math.floor(w / 2);
+      for (let r = 0; r < 7; r++) P(shx + mid - r - 1, g - 13 + r, 2 * r + 3, 1, r % 2 ? "#c9a227" : "#d9b35a");
+      P(shx + mid - 1, g - 4, 3, 4, "#3b2416");
+      if (lv === 3) {
+        P(shx + w - 4, g - 5, 2, 2, (a && a.type === "night") || ph === 2 ? "#ffe066" : "#3b2416");
+        P(shx + mid, g - 19, 1, 6, "#6b4320");
+        P(shx + mid + 1, g - 19 + (Math.floor(t * 3) % 2), 3, 2, "#e4573d");
+      }
+    }
+
+    // odun yığını
+    const n = Math.min(S.wood, 6), wx = l.wood;
+    const spots = [[0, 0], [4, 0], [8, 0], [2, -2], [6, -2], [4, -4]];
+    for (let i = 0; i < n; i++) {
+      const [dx, dy] = spots[i];
+      P(wx + dx, g - 2 + dy, 4, 1, "#8a5a2b"); P(wx + dx, g - 1 + dy, 4, 1, "#6b4320"); P(wx + dx, g - 2 + dy, 1, 2, "#c9a26b");
+    }
+
+    // ateş
+    const fx = l.fire;
+    const lit = S.fire || (a && a.type === "night" && a.data.fire) || (a && a.type === "b_fire" && p > .4);
+    P(fx - 2, g - 1, 1, 1, "#8d8d8d"); P(fx + 5, g - 1, 1, 1, "#8d8d8d");
+    P(fx - 1, g - 1, 6, 1, "#6b4320"); P(fx, g - 2, 4, 1, "#8a5a2b");
+    if (lit) {
+      P(fx, g - 4, 4, 2, "#ff5a2e");
+      P(fx + 1, g - 6 - (f3 === 1 ? 1 : 0), 2, 2, "#ff9a2e");
+      P(fx + 1 + (f3 === 2 ? 1 : 0), g - 7 - (f3 === 0 ? 1 : 0), 1, 1, "#ffd84a");
+      P(fx + f3, g - 5, 1, 1, "#ffd84a");
+      if (Math.floor(now / 400) % 2) P(fx + 2, g - 9 - (Math.floor(now / 200) % 3), 1, 1, "rgba(200,200,200,.6)");
+    }
+
+    // sandık denizden gelir
+    if (a && a.type === "chest") {
+      const q = Math.min(1, p / .6), cx = W + 4 + (l.sea - 2 - W - 4) * q, cy = g - 1 + (q < 1 ? Math.sin(t * 6) : 0);
+      P(cx, cy - 3, 6, 4, "#a86b2c"); P(cx, cy - 2, 6, 1, "#6b4320"); P(cx + 2, cy - 3, 2, 1, "#c9a227");
+      if (p > .7) for (let i = 0; i < 4; i++) P(cx + 3 + Math.cos(t * 5 + i * 1.6) * 5, cy - 5 + Math.sin(t * 5 + i * 1.6) * 3, 1, 1, "#fff3a0");
+    }
+
+    // karakter
+    const po = pose(now);
+    const rows = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
+    const pal = { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) };
+    const pyTop = g - 16 + po.y;
+    rows.forEach((row, ry) => {
+      if (po.sit && ry > 12) return;
+      [...row].forEach((ch, rx) => {
+        if (ch === "." || !pal[ch]) return;
+        P(po.flip ? po.x + 11 - rx : po.x + rx, pyTop + ry, 1, 1, pal[ch]);
+      });
+    });
+    const handX = po.flip ? po.x : po.x + 11, headY = pyTop;
+
+    // hamleye özel ayrıntılar
+    if (a) {
+      if (a.type === "fish" && p > .32) {
+        const bx = l.sea + 7 + Math.sin(t * 3) * 1, by = g + 1 + (p > .78 ? Math.floor(now / 90) % 2 : 0);
+        const x0 = handX, y0 = headY + 3, steps = 12;
+        for (let i = 0; i <= steps; i++) {
+          const q = i / steps; P(x0 + (bx - x0) * q, y0 + (by - y0) * q - Math.sin(q * Math.PI) * 3, 1, 1, "#e8e8e8");
+        }
+        P(bx, by, 1, 1, "#e4573d");
+      }
+      if (a.type === "water" && p > .35) {
+        const q = Math.min(1, (p - .35) / .5), jx = handX + 1, jy = g - 5;
+        P(jx, jy, 3, 4, "#cfe8f5"); P(jx, jy + 4 - Math.ceil(q * 4), 3, Math.ceil(q * 4), "#4fb3e8");
+      }
+      if (a.type === "wood" && p > .35) {
+        const up = Math.floor(now / 110) % 2;
+        P(handX - 2, headY + (up ? 4 : 7), 3, 1, "#cfd8dc");
+        for (let i = 0; i < 3; i++) P(px + 1 + Math.cos(t * 9 + i * 2) * 3, g - 5 - Math.abs(Math.sin(t * 9 + i)) * 4, 1, 1, "#c9a26b");
+      }
+      if (a.type === "rest" || a.type === "night") {
+        for (let i = 0; i < 3; i++) {
+          const k = ((t * 1.2 + i / 3) % 1), zx = po.x + 8 + k * 5, zy = headY - 2 - k * 9;
+          P(zx, zy, 2, 1, "#ffffff"); P(zx + 1, zy + 1, 1, 1, "#ffffff"); P(zx, zy + 2, 2, 1, "#ffffff");
+        }
+      }
+      if (a.type === "eat") { const left = Math.max(1, 4 - Math.floor(p * 4)); P(handX - 1, headY + 7, left, 2, "#ff8c42"); }
+      if (a.type === "drink") P(handX - 1, headY + 6, 2, 3, "#7fc8f0");
+      if (a.type === "b_shelter" && p > .3) P(handX - 1, headY + (Math.floor(now / 110) % 2 ? 5 : 8), 2, 2, "#9e9e9e");
+      if (["b_fire", "b_shelter", "b_rod", "b_spear"].includes(a.type) && p > .3) {
+        const cx = a.type === "b_fire" ? fx + 2 : a.type === "b_shelter" ? shx + 7 : po.x + 6;
+        for (let i = 0; i < 5; i++) P(cx + Math.cos(t * 6 + i * 1.3) * 6, g - 8 + Math.sin(t * 6 + i * 1.3) * 5, 1, 1, "#fff3a0");
+      }
+      if ((a.type === "back" || a.type === "carry") && a.data.item) {
+        const ix = po.x + 4, iy = headY - 4, it = a.data.item;
+        if (it === "fish") { P(ix, iy, 4, 2, "#ff8c42"); P(ix + 4, iy - 1, 1, 1, "#ff8c42"); P(ix + 4, iy + 2, 1, 1, "#ff8c42"); P(ix, iy, 1, 1, "#1b1b1b"); }
+        if (it === "coco") { P(ix, iy, 3, 3, "#6b4320"); P(ix, iy, 1, 1, "#8a5a2b"); }
+        if (it === "jar") { P(ix, iy - 1, 3, 4, "#4fb3e8"); P(ix, iy - 1, 3, 1, "#cfe8f5"); }
+        if (it === "logs") { P(ix - 1, iy, 6, 1, "#8a5a2b"); P(ix - 1, iy + 1, 6, 1, "#6b4320"); P(ix - 1, iy, 1, 2, "#c9a26b"); }
+      }
+    }
+
+    // gece geçişi: kararır, yıldızlar ve ay çıkar, sonra sabah olur
+    const dark = a && a.type === "night" ? Math.sin(Math.PI * p) : 0;
+    if (dark > 0) {
+      c.fillStyle = `rgba(8,14,40,${(dark * .78).toFixed(3)})`; c.fillRect(0, 0, W, H);
+      c.globalAlpha = dark;
+      for (let i = 0; i < 16; i++) P((i * 37 + 11) % W, (i * 13) % Math.max(4, g - 8) + 2, 1, 1, i % 3 ? "#ffffff" : "#ffe9a3");
+      const mx = W * .78, my = 6;
+      P(mx - 2, my - 2, 5, 5, "#f5f0d0"); P(mx + 1, my - 2, 2, 2, "rgba(8,14,40,.9)");
+      c.globalAlpha = 1;
+      if (lit) {
+        const gl = c.createRadialGradient(fx + 2, g - 4, 1, fx + 2, g - 4, 16);
+        gl.addColorStop(0, `rgba(255,170,60,${(.45 * dark).toFixed(3)})`); gl.addColorStop(1, "rgba(255,170,60,0)");
+        c.fillStyle = gl; c.fillRect(0, 0, W, H);
+      }
+    }
+  }
+
+  // Sahne sürekli canlı: dalgalar, ateş, bulutlar
+  setInterval(() => {
+    if (!S || !$("game").classList.contains("active")) return;
+    const now = performance.now();
+    tickAnim(now);
+    drawCamp(now);
+  }, 100);
+  try { new ResizeObserver(() => { if (S) drawCamp(performance.now()); }).observe($("camp")); } catch {}
 
   /* =================== ÇİZİM =================== */
   function render() {
-    $("dayTxt").innerHTML = `${S.day}. Gün<small>${M().name} · ${S.shelter ? "🛖 Barınak " + S.shelter : "Barınak yok"}${S.fire ? " · 🔥" : ""}</small>`;
+    $("dayTxt").innerHTML = `${S.day}. Gün<small>👤 ${esc(playerName())} · ${M().name} · 🏆 ${Math.max(store.get(bestKey(S.mode), 0), 0)} gün</small>`;
     [...$("phase").children].forEach((el, i) => el.className = i < S.phase ? "done" : i === S.phase ? "on" : "");
     $("stats").innerHTML = STATS.map(s => {
       const v = S[s.key];
@@ -913,7 +1281,7 @@
     }).join("");
     $("inv").innerHTML = `<span class="chip">🍖 ${S.meals} yiyecek</span><span class="chip">🫙 ${S.bottles} su</span>
       <span class="chip">🪵 ${S.wood} odun</span>${S.rod ? '<span class="chip on">🪝 Olta</span>' : ""}${S.spear ? '<span class="chip on">🔱 Mızrak</span>' : ""}`;
-    $("log").innerHTML = S.log.map(l => `<p>${l}</p>`).join("");
+    $("caption").textContent = S.log[0] || "";
     $("btnEat").disabled = S.meals <= 0 || S.over;
     $("btnDrink").disabled = S.bottles <= 0 || S.over;
     if (!adBusy) {
@@ -939,6 +1307,8 @@
       b.onclick = () => doBuild(bd);
       $("build").appendChild(b);
     });
+    drawCamp(performance.now());
+    saveGame();
   }
 
   function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
@@ -949,18 +1319,44 @@
     $("btnSound").textContent = sound ? "🔊 Ses: Açık" : "🔇 Ses: Kapalı";
     const canGo = S && !S.over;
     $("btnContinue").style.display = canGo ? "" : "none";
+    if (canGo) $("btnContinue").textContent = `↩ Devam Et (${S.day}. gün · ${MODES[S.mode].name})`;
     $("btnStart").textContent = canGo ? "▶ YENİ OYUN" : "▶ OYUNA BAŞLA";
+    $("btnName").textContent = `👤 ${playerName()} ✏️`;
   }
 
   function start() {
-    S = newState(); F = null;
-    say("🌊 Gemin battı ve bu ıssız adanın kıyısında uyandın. Önce su ve yiyecek bul, akşama kadar ateş yakmayı unutma!");
+    if (!store.get("ada_name", "")) return askName(start);
+    S = newState(); F = null; A = null; animQueue.length = 0;
+    say(`🌊 ${playerName()}, gemin battı ve bu ıssız adanın kıyısında uyandın. Önce su ve yiyecek bul, akşama kadar ateş yakmayı unutma!`);
     $("mOver").classList.remove("show"); $("mEvent").classList.remove("show");
     show("game"); render(); beep(520);
   }
+  function startClicked() {
+    if (S && !S.over) {
+      $("confirmTxt").textContent = `${S.day}. gündeki oyunun silinecek. Rekorun korunur.`;
+      return $("mConfirm").classList.add("show");
+    }
+    start();
+  }
+  function continueGame() {
+    if (!S || S.over) return;
+    if (S.inFight && F) { show("fight"); drawFightScene(); renderFight(); }
+    else { show("game"); render(); }
+  }
 
   $("modes").onclick = e => { const m = e.target.closest("button")?.dataset.m; if (m) { mode = m; store.set("ada_mode", m); renderMenu(); beep(600); } };
-  $("btnStart").onclick = start;
+  $("btnStart").onclick = startClicked;
+  $("btnConfirmYes").onclick = () => { $("mConfirm").classList.remove("show"); start(); };
+  $("btnConfirmNo").onclick = () => { $("mConfirm").classList.remove("show"); continueGame(); };
+  $("btnName").onclick = () => askName();
+  $("btnNameOk").onclick = saveName;
+  $("nameInp").onkeydown = e => { if (e.key === "Enter") saveName(); };
+  $("btnLog").onclick = () => {
+    const box = $("logList"); box.innerHTML = "";
+    S.log.forEach(l => { const p = document.createElement("p"); p.textContent = l; box.appendChild(p); });
+    $("mLog").classList.add("show");
+  };
+  $("btnLogOk").onclick = () => $("mLog").classList.remove("show");
   $("btnRestart").onclick = start;
   $("btnMenu").onclick = () => { $("mOver").classList.remove("show"); renderMenu(); show("menu"); };
   $("btnRevive").onclick = revive;
@@ -969,12 +1365,15 @@
   $("btnSound").onclick = () => { sound = !sound; store.set("ada_sound", sound); renderMenu(); beep(600); };
   $("btnEat").onclick = eat;
   $("btnChest").onclick = chest;
-  $("btnContinue").onclick = () => { if (S && !S.over) { show(S.inFight ? "fight" : "game"); render(); } };
+  $("btnContinue").onclick = continueGame;
 
   // Android geri tuşu: uygulama çağırır. true = oyun içinde halledildi, false = uygulamadan çıkılabilir
   window.adaGeri = () => {
     const open = id => $(id).classList.contains("show"), on = id => $(id).classList.contains("active");
     if (open("mHelp")) { $("mHelp").classList.remove("show"); return true; }
+    if (open("mLog")) { $("mLog").classList.remove("show"); return true; }
+    if (open("mConfirm")) { $("mConfirm").classList.remove("show"); return true; }
+    if (open("mName")) { $("mName").classList.remove("show"); nameCb = null; return true; }
     if (open("mOver")) { $("mOver").classList.remove("show"); renderMenu(); show("menu"); return true; }
     if (open("mEvent") || on("fight")) return true;
     if (on("game")) { renderMenu(); show("menu"); return true; }
@@ -985,12 +1384,14 @@
   $("skDef").onclick = () => playerTurn("def");
   $("skCrit").onclick = () => playerTurn("crit");
   $("skRun").onclick = () => playerTurn("run");
+  loadGame();
   renderMenu();
 
   // test kancası
   window.__ada = {
     get S() { return S; }, get F() { return F; }, set fast(v) { FAST = v; },
-    setMode(m) { mode = m; }, start, startFight, playerTurn,
+    setMode(m) { mode = m; }, start, startFight, playerTurn, loadGame, saveGame, continueGame, askName,
+    get A() { return A; }, animBusy: () => animBusy(),
     doAction: id => doAction(ACTIONS.find(a => a.id === id)),
     doBuild: id => doBuild(BUILDS.find(b => b.id === id)), eat, drink, chest,
   };

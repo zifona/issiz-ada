@@ -3,7 +3,7 @@ description: Issız Ada - Hayatta Kal. Gemisi batan bir kazazedenin korsanlarla 
 publish_to: 'none'
 
 # Sürüm adı. Derleme numarası GitHub'da her derlemede otomatik artar.
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: ^3.5.0

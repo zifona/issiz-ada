@@ -80,6 +80,24 @@
   .namechip{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;color:#ffe7c7}
   .use{display:flex;gap:8px;padding:10px 16px 0}
   .use button{flex:1;padding:10px;border-radius:12px;background:rgba(95,207,128,.14);border:1px solid rgba(95,207,128,.4);font-size:14px;font-weight:600}
+  .chip.btn{cursor:pointer;font-weight:700}
+  .chip.gold{border-color:rgba(243,211,74,.6);color:#ffe9a3;background:rgba(243,211,74,.14)}
+  .chip.map{border-color:rgba(242,200,121,.6);color:#ffe2b0;background:rgba(242,200,121,.12)}
+  .chip:disabled{opacity:.45}
+  .use button.craft{background:rgba(245,161,66,.16);border-color:rgba(245,161,66,.5)}
+  .use button.fire{background:rgba(239,91,91,.14);border-color:rgba(239,91,91,.45)}
+  .craftlist{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow:auto;margin-bottom:14px;text-align:left}
+  .crow{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .crow .ic{font-size:28px;text-align:center}
+  .crow b{display:block;font-size:15px}.crow small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:2px}
+  .crow .lv{display:inline-block;margin-left:6px;font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(242,200,121,.18);color:var(--sand);font-weight:700}
+  .crow button{min-width:84px;padding:10px 8px;border-radius:12px;font-weight:800;font-size:13px;background:linear-gradient(180deg,#ffb35c,#f0763b);color:#3a1405}
+  .crow button.done{background:rgba(255,255,255,.08);color:var(--muted)}
+  .note{background:linear-gradient(180deg,#f3e2b8,#e2c88d);color:#3b2416;border-radius:12px;padding:16px;text-align:left;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.55;margin:6px 0 14px;box-shadow:inset 0 0 22px rgba(120,80,20,.35)}
+  .note i{display:block;margin-top:8px;text-align:right;font-size:13px;color:#6b4320}
+  .mapgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:168px;margin:0 auto 14px}
+  .mapgrid div{height:64px;border-radius:6px;background:#2a3b4a;display:flex;align-items:center;justify-content:center;font-size:26px;color:#5c7183}
+  .mapgrid div.on{background:linear-gradient(135deg,#f3e2b8,#d9b97a);color:#6b4320}
   .use button.chest{background:rgba(243,211,74,.16);border-color:rgba(243,211,74,.5);color:#ffe9a3}
   .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 16px}
   .act{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600}
@@ -211,7 +229,10 @@
       <div class="phase" id="phase"><span>Sabah</span><span>Öğle</span><span>Akşam</span></div>
     </div>
     <div class="stats" id="stats"></div>
-    <div class="inv" id="inv"></div>
+    <div class="inv"><span id="inv" style="display:contents"></span>
+      <button class="chip btn map" id="btnMap" style="display:none">🗺️ 0/4</button>
+      <button class="chip btn gold" id="btnChest">🎁 Sandık</button>
+    </div>
     <div class="camp" id="camp">
       <canvas id="campCv"></canvas>
       <div class="caption" id="caption"></div>
@@ -220,10 +241,10 @@
     <div class="use">
       <button id="btnEat">🍖 Ye</button>
       <button id="btnDrink">💧 İç</button>
-      <button id="btnChest" class="chest">🎁 Sandık</button>
+      <button id="btnFire" class="fire">🔥 Ateş</button>
+      <button id="btnCraft" class="craft">🔨 Üret</button>
     </div>
-    <div class="actions" id="actions"></div>
-    <div class="build" id="build"></div>
+    <div class="actions" id="actions" style="padding-bottom:max(14px,env(safe-area-inset-bottom))"></div>
   </section>
 
   <!-- ===== DÖVÜŞ EKRANI ===== -->
@@ -280,6 +301,8 @@
         <li>Keşfe çıkınca ya da gece <b>korsanlar</b> saldırabilir. Dövüşte sırayla hamle yaparsın.</li>
         <li>Korsan <b>kılıcını kaldırınca ⚠️</b> hemen <b>Savun</b>! Tam zamanında savunursan sersemler ve sıra yine sende olur.</li>
         <li>Kritik Vuruş çok güçlüdür ama ıskalayabilir.</li>
+        <li><b>🔨 Üret</b> menüsünden olta, mızrak, balta ve barınağı 3 seviyeye kadar geliştir. <b>Fidan</b> dikersen birkaç gün sonra meyve verir.</li>
+        <li>Kıyıya vuran <b>şişelerdeki notları</b> topla. 4 parça birleşince hazine haritası tamamlanır!</li>
         <li>Günler geçtikçe yeni düşmanlar çıkar: 🦀 yengecin kabuğu serttir, 🐍 yılan zehirler, 🎯 nişancı nişan alır, 🐊 timsah suya dalar, 🍲 aşçı iyileşir. Her dövüşün başında ipucunu oku!</li>
         <li>Can bitince oyun biter. Amaç: olabildiğince çok gün hayatta kalmak!</li>
       </ul>
@@ -300,6 +323,19 @@
         <button class="btn-primary" id="btnConfirmYes">Evet, yeni oyun</button>
         <button class="btn-ghost" id="btnConfirmNo">Vazgeç, devam edeyim</button>
       </div>
+  </div></div>
+  <div class="modal" id="mCraft"><div class="box">
+      <h2>🔨 Üret ve Geliştir</h2>
+      <p id="craftWood" style="margin-bottom:10px"></p>
+      <div class="craftlist" id="craftList"></div>
+      <div class="btns"><button class="btn-ghost" id="btnCraftOk">Kapat</button></div>
+  </div></div>
+  <div class="modal" id="mNote"><div class="box">
+      <h2 id="noteTitle">🍾 Şişede bir not</h2>
+      <div class="note" id="noteText"></div>
+      <div class="mapgrid" id="mapGrid"></div>
+      <p id="noteInfo"></p>
+      <div class="btns" id="noteBtns"></div>
   </div></div>
   <div class="modal" id="mLog"><div class="box">
       <h2>📜 Olanlar</h2>
@@ -366,6 +402,7 @@
     const st = MODES[m].start;
     return { mode: m, day: 1, phase: 0, hp: 100, food: st[0], water: st[1], energy: 100,
              wood: 0, meals: st[2], bottles: st[3], fire: false, shelter: 0, rod: false, spear: false,
+             rodLv: 0, spearLv: 0, axeLv: 0, trees: [], mapPieces: 0, treasureFound: false,
              wins: 0, poison: 0, chestDay: -99, revived: false, over: false, inFight: false, afterFight: null,
              bestAtStart: store.get("ada_best_" + m, 0), recordToast: false, log: [] };
   }
@@ -400,6 +437,8 @@
     const sv = store.get(SAVE_KEY, null);
     if (!sv || !sv.S || sv.S.over || !MODES[sv.S.mode]) return false;
     S = Object.assign(newState(sv.S.mode), sv.S);
+    if (S.rod && !S.rodLv) S.rodLv = 1;
+    if (S.spear && !S.spearLv) S.spearLv = 1;
     F = null;
     if (S.inFight && sv.F && ENEMIES[sv.F.key]) F = Object.assign({}, sv.F, { base: ENEMIES[sv.F.key], busy: false });
     else { S.inFight = false; S.afterFight = null; }
@@ -442,8 +481,8 @@
 
   const ACTIONS = [
     { id: "fish", icon: "🎣", name: "Balık tut", cost: 15, run() {
-        const p = Math.max(0.3, (S.rod ? 0.85 : 0.5) - scarce() * 0.012);
-        if (chance(p)) { const n = S.rod ? rnd(1, 2) : 1; S.meals += n; say(`🎣 ${n} balık yakaladın.`); beep(660); }
+        const p = Math.max(0.3, [0.5, 0.82, 0.88, 0.94][S.rodLv] - scarce() * 0.012);
+        if (chance(p)) { const n = [[1, 1], [1, 2], [1, 2], [2, 3]][S.rodLv]; const k = rnd(n[0], n[1]); S.meals += k; say(`🎣 ${k} balık yakaladın.`); beep(660); }
         else say("🎣 Balıklar oltaya gelmedi." + (S.rod ? "" : " Bir olta yapsan iyi olur."));
     }},
     { id: "fruit", icon: "🥥", name: "Meyve topla", cost: 10, run() {
@@ -454,23 +493,39 @@
         const n = scarce() > 12 && chance(0.4) ? 1 : rnd(1, 2); S.bottles += n; say(`🫙 Kaynaktan ${n} kap su doldurdun.`); beep(700);
     }},
     { id: "wood", icon: "🪵", name: "Odun topla", cost: 15, run() {
-        const n = rnd(2, 3); S.wood += n; say(`🪵 ${n} odun topladın.`); beep(500);
+        const n = rnd(2, 3) + S.axeLv; S.wood += n; say(`🪵 ${n} odun topladın.` + (S.axeLv ? " (balta sayesinde)" : "")); beep(500);
     }},
     { id: "explore", icon: "🧭", name: "Keşfet", cost: 20, run() { explore(); } },
     { id: "rest", icon: "😴", name: "Dinlen", cost: -30, run() { say("😴 Gölgede dinlendin. Enerjin toplandı."); } },
   ];
 
+  // Üretim: her eşya seviye seviye geliştirilir. cost(): o anki seviye için gereken malzeme.
   const BUILDS = [
-    { id: "fire", icon: "🔥", name: "Ateş", need: 2, can: () => !S.fire,
-      run() { S.fire = true; say("🔥 Ateş yaktın. Bu gece sıcak ve güvende olacaksın."); } },
-    { id: "shelter", icon: "🛖", name: "Barınak", need: () => 4 + S.shelter * 2, can: () => S.shelter < 3,
+    { id: "shelter", icon: "🛖", name: "Barınak", max: 3, lv: () => S.shelter,
+      cost: () => ({ wood: [4, 6, 8][S.shelter] }),
+      info: ["Fırtınadan korur, daha iyi uyutur.", "Fırtınada çok daha az hasar.", "Fırtına hiç işlemez, en iyi uyku."],
       run() { S.shelter++; say(`🛖 Barınağı güçlendirdin (seviye ${S.shelter}/3).`); } },
-    { id: "rod", icon: "🪝", name: "Olta", need: 3, can: () => !S.rod,
-      run() { S.rod = true; say("🪝 Bir olta yaptın. Balık tutmak artık çok daha kolay."); } },
-    { id: "spear", icon: "🔱", name: "Mızrak", need: 4, can: () => !S.spear,
-      run() { S.spear = true; say("🔱 Sivri bir mızrak yaptın. Korsanlara daha sert vuracaksın!"); } },
+    { id: "rod", icon: "🪝", name: "Olta", max: 3, lv: () => S.rodLv,
+      cost: () => ({ wood: [3, 5, 7][S.rodLv] }),
+      info: ["Balık tutmak çok daha kolay.", "Bazen 2 balık birden.", "Neredeyse her seferinde 2-3 balık."],
+      run() { S.rodLv++; S.rod = true; say(S.rodLv === 1 ? "🪝 Bir olta yaptın. Balık tutmak artık çok daha kolay." : `🪝 Oltanı geliştirdin (seviye ${S.rodLv}/3).`); } },
+    { id: "spear", icon: "🔱", name: "Mızrak", max: 3, lv: () => S.spearLv,
+      cost: () => ({ wood: [4, 6, 8][S.spearLv] }),
+      info: ["Dövüşte +6 hasar.", "Dövüşte +10 hasar.", "Dövüşte +14 hasar."],
+      run() { S.spearLv++; S.spear = true; say(S.spearLv === 1 ? "🔱 Sivri bir mızrak yaptın. Düşmanlara daha sert vuracaksın!" : `🔱 Mızrağını geliştirdin (seviye ${S.spearLv}/3).`); } },
+    { id: "axe", icon: "🪓", name: "Balta", max: 3, lv: () => S.axeLv,
+      cost: () => ({ wood: [4, 6, 8][S.axeLv] }),
+      info: ["Ağaç keserken +1 odun.", "Ağaç keserken +2 odun.", "Ağaç keserken +3 odun."],
+      run() { S.axeLv++; say(S.axeLv === 1 ? "🪓 Taştan bir balta yaptın. Artık daha çok odun keseceksin!" : `🪓 Baltanı geliştirdin (seviye ${S.axeLv}/3).`); } },
+    { id: "tree", icon: "🌱", name: "Fidan dik", max: 3, lv: () => S.trees.length,
+      cost: () => ({ wood: 2, meals: 1 }),
+      info: ["3 gün sonra büyür, sonra iki günde bir meyve verir.", "3 gün sonra büyür, sonra iki günde bir meyve verir.", "3 gün sonra büyür, sonra iki günde bir meyve verir."],
+      run() { S.trees.push(S.day); say(`🌱 Bir hindistan cevizi fidanı diktin (${S.trees.length}/3). Üç gün sonra büyüyecek.`); } },
   ];
-  const needOf = b => typeof b.need === "function" ? b.need() : b.need;
+  const FIRE = { id: "fire", cost: () => ({ wood: 2 }),
+    run() { S.fire = true; say("🔥 Ateş yaktın. Bu gece sıcak ve güvende olacaksın."); } };
+  const canPay = c => S.wood >= (c.wood || 0) && S.meals >= (c.meals || 0);
+  const costTxt = c => [c.wood && `🪵 ${c.wood}`, c.meals && `🍖 ${c.meals}`].filter(Boolean).join(" ");
 
   function explore() {
     const r = Math.random();
@@ -479,7 +534,8 @@
     else if (r < 0.45) { startFight(); }
     else if (r < 0.55) { showEvent(EVENTS.boar); }
     else if (r < 0.65) { const d = Math.round(10 * M().storm); S.hp = clamp(S.hp - d); say(`🧭 Kayalıklarda düşüp yaralandın. (-${d} can)`); beep(200, .15, "square"); }
-    else if (r < 0.8) { showEvent(EVENTS.cave); }
+    else if (r < 0.74) { showEvent(EVENTS.cave); }
+    else if (r < 0.82) { findBottle(); }
     else say("🧭 Adanın iç kısımlarını gezdin ama işe yarar bir şey bulamadın.");
   }
 
@@ -504,6 +560,52 @@
         { label: "🙈 Boş ver", run() { say("🍾 Şişeyi kumda bıraktın."); } },
       ]},
   };
+
+  // Önceki kazazede Denizci Halil'in notları: 4'ü birleşince hazine haritası olur
+  const NOTES = [
+    "Bu notu kim bulursa... Ben Denizci Halil. Kaptan Karasakal'ın gemisinden kaçtım. Hazinesini bu adaya gömdüğünü kendi gözlerimle gördüm. Haritayı dört parçaya bölüp şişelere koydum.",
+    "Hazine, palmiyenin gölgesinin öğle vakti en kısa olduğu yerde. Korsanlar her gece kumsalı kazıyor ama yerini bilmiyorlar.",
+    "Karasakal'ın adamları kıyıyı gözlüyor. Kazmaya gün ışığında git, yanında mutlaka bir silah olsun. Timsahlardan uzak dur!",
+    "Son parça! Büyük taşın altından üç adım batıya... Hazineyi bulan, bu adada hiçbir şeye muhtaç kalmaz. Yolun açık olsun dostum.",
+  ];
+  function findBottle() {
+    if (S.mapPieces >= 4 || S.treasureFound) return showEvent(EVENTS.bottle);
+    S.mapPieces++;
+    say(`🍾 Kıyıya bir şişe vurdu! İçinden bir not ve harita parçası çıktı (${S.mapPieces}/4).`);
+    beep(760, .2, "triangle");
+    showNote(S.mapPieces - 1, true);
+  }
+  function showNote(i, fresh) {
+    $("noteTitle").textContent = fresh ? "🍾 Şişede bir not var!" : "🗺️ Hazine haritası";
+    $("noteText").innerHTML = `${esc(NOTES[i])}<i>— Denizci Halil (${i + 1}/4)</i>`;
+    $("mapGrid").innerHTML = [0, 1, 2, 3].map(k => `<div class="${k < S.mapPieces ? "on" : ""}">${k < S.mapPieces ? ["🌴", "🪨", "🌊", "❌"][k] : "?"}</div>`).join("");
+    const done = S.mapPieces >= 4;
+    $("noteInfo").textContent = done ? "Harita tamamlandı! Hazineyi kazmak 25 enerji ve bir hamle sürer." : `Hazine haritası: ${S.mapPieces}/4 parça. Kalan parçalar başka şişelerde.`;
+    const btns = $("noteBtns"); btns.innerHTML = "";
+    if (done && !S.treasureFound) {
+      const dig = document.createElement("button"); dig.className = "btn-primary";
+      dig.textContent = "⛏️ Hazineyi kaz (⚡ -25)";
+      dig.disabled = S.energy < 25 || S.inFight;
+      dig.onclick = () => { $("mNote").classList.remove("show"); doAction(DIG); };
+      btns.appendChild(dig);
+    }
+    if (S.mapPieces > 1) {
+      const prev = document.createElement("button"); prev.className = "btn-ghost";
+      prev.textContent = "📜 Önceki notları oku";
+      prev.onclick = () => showNote((i + S.mapPieces - 1) % S.mapPieces, false);
+      btns.appendChild(prev);
+    }
+    const ok = document.createElement("button"); ok.className = "btn-ghost"; ok.textContent = "Kapat";
+    ok.onclick = () => { $("mNote").classList.remove("show"); afterChange(); };
+    btns.appendChild(ok);
+    $("mNote").classList.add("show");
+  }
+  const DIG = { id: "dig", icon: "⛏️", name: "Hazineyi kaz", cost: 25, run() {
+    S.treasureFound = true;
+    S.meals += 5; S.bottles += 5; S.wood += 6; S.hp = 100;
+    say("💰 HAZİNEYİ BULDUN! Karasakal'ın sandığından 5 yiyecek, 5 su, 6 odun ve bir şifalı iksir çıktı. Canın tamamen doldu!");
+    beep(1046, .4, "triangle");
+  }};
 
   function showEvent(ev) {
     const box = $("eventBox");
@@ -533,12 +635,15 @@
     if (S.food > 30 && S.water > 30) S.hp = clamp(S.hp + M().regen + S.shelter * 2);
     S.fire = false;
     S.day++; S.phase = 0;
+    let fruits = 0;
+    S.trees.forEach(d => { const age = S.day - d; if (age >= 3 && (age - 3) % 2 === 0) fruits++; });
+    if (fruits) { S.meals += fruits; notes.push(`ağaçların ${fruits} meyve verdi`); }
     updateBest();
     say(`🌙 Gece geçti${notes.length ? ": " + notes.join(", ") : ", sakin bir uyku çektin"}. ${S.day}. gün başladı.`);
     beep(330, .2, "triangle");
     if (S.hp <= 0) return;
     if (S.day >= 4 && chance(0.12 * M().enemy)) { say("🏴‍☠️ Şafakta korsanlar kampına baskın yaptı!"); startFight(null, true); }
-    else if (chance(0.12)) showEvent(EVENTS.bottle);
+    else if (chance(S.mapPieces < 4 && !S.treasureFound ? 0.2 : 0.1)) findBottle();
   }
 
   function starve() {
@@ -569,11 +674,33 @@
     afterChange();
   }
 
+  function renderCraft() {
+    $("craftWood").textContent = `Elinde: 🪵 ${S.wood} odun · 🍖 ${S.meals} yiyecek`;
+    const box = $("craftList"); box.innerHTML = "";
+    BUILDS.forEach(b => {
+      const lv = b.lv(), full = lv >= b.max, c = full ? null : b.cost();
+      const row = document.createElement("div"); row.className = "crow";
+      const tag = b.id === "tree" ? `${lv}/${b.max} fidan` : lv ? `Seviye ${lv}/${b.max}` : "Yok";
+      row.innerHTML = `<div class="ic">${b.icon}</div><div><b>${b.name}<span class="lv">${tag}</span></b>` +
+        `<small>${full ? "En üst seviyede ✓" : b.info[Math.min(lv, b.info.length - 1)]}</small></div>`;
+      const btn = document.createElement("button");
+      if (full) { btn.className = "done"; btn.textContent = "Tamam"; btn.disabled = true; }
+      else {
+        btn.innerHTML = `${b.id === "tree" ? "Dik" : lv ? "Geliştir" : "Yap"}<br><span style="font-weight:600">${costTxt(c)}</span>`;
+        btn.disabled = !canPay(c) || animBusy();
+        btn.onclick = () => { $("mCraft").classList.remove("show"); doBuild(b); };
+      }
+      row.appendChild(btn); box.appendChild(row);
+    });
+  }
+  function openCraft() { if (!S || S.over) return; renderCraft(); $("mCraft").classList.add("show"); }
+
   function doBuild(b) {
     if (S.over || S.inFight || animBusy()) return;
-    const n = needOf(b);
-    if (S.wood < n) { toast(`${n} odun gerekiyor`); return; }
-    S.wood -= n; b.run(); beep(560); afterChange();
+    if (b.lv && b.lv() >= b.max) return;
+    const c = b.cost();
+    if (!canPay(c)) { toast(`Gerekli: ${costTxt(c)}`); return; }
+    S.wood -= c.wood || 0; S.meals -= c.meals || 0; b.run(); beep(560); afterChange();
     playAnim("b_" + b.id, 1100, null, () => {
       const fx = workX("b_" + b.id);
       if (fx !== homeX()) playAnim("back", 500, { from: fx, item: null });
@@ -619,6 +746,8 @@
   // Tarayıcıda reklam 3 saniyelik bir geri sayımla taklit edilir.
   let adBusy = false, adCb = null, adTimer = null;
   window.adaOdul = ok => { clearTimeout(adTimer); adBusy = false; const cb = adCb; adCb = null; if (cb) cb(!!ok); };
+  // Reklam ekrana gelince uygulama haber verir: artık reklam bitene kadar beklenir (ödüllü reklamlar 30 sn'yi bulabilir)
+  window.adaReklamBasladi = () => { clearTimeout(adTimer); adTimer = setTimeout(() => window.adaOdul(false), 180000); };
   function rewardedAd(btn, cb) {
     if (adBusy) return;
     adBusy = true; btn.disabled = true;
@@ -886,7 +1015,7 @@
     saveGame();
   }
 
-  function playerDmg() { return rnd(8, 13) + (S.spear ? 6 : 0); }
+  function playerDmg() { return rnd(8, 13) + [0, 6, 10, 14][S.spearLv || 0]; }
 
   function hitEnemy(dmg, crit) {
     F.hp = Math.max(0, F.hp - dmg);
@@ -1014,7 +1143,7 @@
 
   /* =================== KAMP SAHNESİ (canlı animasyonlar) =================== */
   // Oyuncu bir hamle yaptığında karakter sahnede o işi yapar: olta atar, odun keser, su doldurur...
-  const ANIM_DUR = { fish: 1500, fruit: 1300, water: 1200, wood: 1300, explore: 1100, rest: 1300 };
+  const ANIM_DUR = { fish: 1500, fruit: 1300, water: 1200, wood: 1300, explore: 1100, rest: 1300, dig: 1800 };
   let A = null;                 // şu an oynayan animasyon
   const animQueue = [];         // sıradaki animasyonlar
   const animBusy = () => !!A || animQueue.length > 0;
@@ -1041,10 +1170,12 @@
   const L = () => ({ palm: Math.round(CW * .10), shelter: Math.round(CW * .21), wood: Math.round(CW * .38),
                      fire: Math.round(CW * .52), home: Math.round(CW * .58), sea: Math.round(CW * .74), ground: CH - 8 });
   const homeX = () => L().home;
+  const treeX = i => Math.round(CW * .02) + Math.max(0, i) * 6 + 13;
   function workX(type) {
     const l = L();
     return { fish: l.sea - 12, water: l.sea - 12, chest: l.sea - 12, fruit: l.palm + 3, wood: l.palm + 3,
-             explore: -14, rest: l.shelter + 15, b_fire: l.fire - 13, b_shelter: l.shelter + 15 }[type] ?? l.home;
+             explore: -14, rest: l.shelter + 15, b_fire: l.fire - 13, b_shelter: l.shelter + 15,
+             b_tree: treeX(S.trees.length - 1) + 3, dig: l.palm + 3 }[type] ?? l.home;
   }
 
   // Hamlenin sonucu: kazanılanlar sahnede yazı olarak çıkar, karakter elinde taşıyarak kampa döner.
@@ -1088,6 +1219,12 @@
     switch (a.type) {
       case "fish": case "water": case "chest": {
         const to = workX(a.type); out.x = walk(home, to, p / .3); out.y = p < .3 ? step : 0; break; }
+      case "dig": {
+        const to = workX("dig"); out.x = walk(home, to, p / .3); out.flip = true;
+        out.y = p < .3 ? step : (Math.floor(now / 130) % 2 ? 2 : 0); break; }
+      case "b_tree": {
+        const to = workX("b_tree"); out.x = walk(home, to, p / .3); out.flip = to < home;
+        out.y = p < .3 ? step : (Math.floor(now / 130) % 2 ? 2 : 0); break; }
       case "fruit": case "wood": {
         const to = workX(a.type); out.x = walk(home, to, p / .35); out.flip = true;
         out.y = p < .35 ? step : (a.type === "wood" && Math.floor(now / 110) % 2 ? 1 : 0); break; }
@@ -1098,7 +1235,7 @@
       case "b_fire": case "b_shelter": {
         const to = workX(a.type); out.x = walk(home, to, p / .3); out.flip = to < home;
         out.y = p < .3 ? step : (Math.floor(now / 110) % 2 ? 1 : 0); break; }
-      case "eat": case "drink": case "b_rod": case "b_spear": out.y = Math.floor(now / 120) % 2 ? 1 : 0; break;
+      case "eat": case "drink": case "b_rod": case "b_spear": case "b_axe": out.y = Math.floor(now / 120) % 2 ? 1 : 0; break;
     }
     return out;
   }
@@ -1131,6 +1268,18 @@
     P(l.sea, g - 1, W - l.sea, H - g + 1, "#2b8fd1");
     for (let x = l.sea; x < W; x += 6) P(x + (Math.floor(t * 4) % 6) - 3, g + 1 + (Math.floor(x / 6) % 2) * 3, 3, 1, "#8fd3ff");
 
+    // dikilen fidanlar / ağaçlar (arkada)
+    S.trees.forEach((d, i) => {
+      const age = S.day - d, x = treeX(i), base = g - 1;
+      if (age < 1) { P(x + 1, base - 1, 1, 2, "#3c8f34"); P(x, base - 2, 1, 1, "#57c24a"); P(x + 2, base - 2, 1, 1, "#57c24a"); }
+      else if (age < 3) { P(x + 1, base - 4, 1, 5, "#8a5a2b"); P(x - 1, base - 5, 5, 1, "#3cbf55"); P(x, base - 6, 3, 1, "#57c24a"); }
+      else {
+        for (let k = 0; k < 8; k++) P(x + 1, base - k, 1, 1, k % 2 ? "#6b4320" : "#8a5a2b");
+        P(x - 3, base - 9, 4, 1, "#2f9e44"); P(x + 2, base - 9, 4, 1, "#2f9e44"); P(x - 1, base - 10, 5, 1, "#3cbf55");
+        P(x - 4, base - 8, 2, 1, "#2f9e44"); P(x + 5, base - 8, 2, 1, "#2f9e44");
+        if ((age - 3) % 2 === 1) P(x + 2, base - 8, 2, 2, "#6b4320");
+      }
+    });
     // palmiye
     const px = l.palm;
     for (let i = 0; i < 15; i++) P(px + (i > 9 ? 1 : 0), g - 1 - i, 2, 1, i % 2 ? "#6b4320" : "#8a5a2b");
@@ -1231,7 +1380,17 @@
       if (a.type === "eat") { const left = Math.max(1, 4 - Math.floor(p * 4)); P(handX - 1, headY + 7, left, 2, "#ff8c42"); }
       if (a.type === "drink") P(handX - 1, headY + 6, 2, 3, "#7fc8f0");
       if (a.type === "b_shelter" && p > .3) P(handX - 1, headY + (Math.floor(now / 110) % 2 ? 5 : 8), 2, 2, "#9e9e9e");
-      if (["b_fire", "b_shelter", "b_rod", "b_spear"].includes(a.type) && p > .3) {
+      if (a.type === "dig" && p > .3) {
+        for (let i = 0; i < 4; i++) P(handX - 3 + Math.cos(t * 8 + i * 1.7) * 3, g - 2 - Math.abs(Math.sin(t * 8 + i)) * 4, 1, 1, "#d4a95e");
+        if (p > .65) {
+          const cx = handX - 8;
+          P(cx, g - 4, 6, 4, "#a86b2c"); P(cx, g - 3, 6, 1, "#6b4320"); P(cx + 2, g - 4, 2, 1, "#c9a227");
+          for (let i = 0; i < 6; i++) P(cx + 3 + Math.cos(t * 5 + i) * 6, g - 7 + Math.sin(t * 5 + i) * 4, 1, 1, "#ffd84a");
+        }
+      }
+      if (a.type === "b_tree" && p > .3)
+        for (let i = 0; i < 3; i++) P(handX - 2 + Math.cos(t * 8 + i * 2) * 2, g - 2 - Math.abs(Math.sin(t * 8 + i)) * 3, 1, 1, "#d4a95e");
+      if (["b_fire", "b_shelter", "b_rod", "b_spear", "b_axe"].includes(a.type) && p > .3) {
         const cx = a.type === "b_fire" ? fx + 2 : a.type === "b_shelter" ? shx + 7 : po.x + 6;
         for (let i = 0; i < 5; i++) P(cx + Math.cos(t * 6 + i * 1.3) * 6, g - 8 + Math.sin(t * 6 + i * 1.3) * 5, 1, 1, "#fff3a0");
       }
@@ -1279,14 +1438,21 @@
       return `<div class="stat${v <= 20 ? " low" : ""}"><div class="lbl"><span>${s.icon} ${s.name}</span><b>${v}</b></div>
               <div class="bar"><i style="width:${v}%;background:${s.color}"></i></div></div>`;
     }).join("");
-    $("inv").innerHTML = `<span class="chip">🍖 ${S.meals} yiyecek</span><span class="chip">🫙 ${S.bottles} su</span>
-      <span class="chip">🪵 ${S.wood} odun</span>${S.rod ? '<span class="chip on">🪝 Olta</span>' : ""}${S.spear ? '<span class="chip on">🔱 Mızrak</span>' : ""}`;
+    const tools = [S.rodLv && `🪝${S.rodLv}`, S.spearLv && `🔱${S.spearLv}`, S.axeLv && `🪓${S.axeLv}`].filter(Boolean).join(" ");
+    $("inv").innerHTML = `<span class="chip">🍖 ${S.meals}</span><span class="chip">🫙 ${S.bottles}</span><span class="chip">🪵 ${S.wood}</span>` +
+      (tools ? `<span class="chip on">${tools}</span>` : "");
+    const mapOn = S.mapPieces > 0 && !S.treasureFound;
+    $("btnMap").style.display = mapOn ? "" : "none";
+    $("btnMap").textContent = S.mapPieces >= 4 ? "🗺️ Hazine!" : `🗺️ ${S.mapPieces}/4`;
+    $("btnFire").disabled = S.over || S.fire || S.wood < 2;
+    $("btnFire").textContent = S.fire ? "🔥 Yanıyor" : "🔥 Ateş";
+    $("btnCraft").disabled = S.over;
     $("caption").textContent = S.log[0] || "";
     $("btnEat").disabled = S.meals <= 0 || S.over;
     $("btnDrink").disabled = S.bottles <= 0 || S.over;
     if (!adBusy) {
       $("btnChest").disabled = S.over || !chestReady();
-      $("btnChest").textContent = chestReady() ? "🎁 Sandık" : `🎁 ${CHEST_EVERY - (S.day - S.chestDay)} gün`;
+      $("btnChest").textContent = chestReady() ? "🎁 Sandık" : `🎁 ${CHEST_EVERY - (S.day - S.chestDay)}g`;
     }
     $("actions").innerHTML = "";
     ACTIONS.forEach(a => {
@@ -1297,16 +1463,7 @@
       b.onclick = () => doAction(a);
       $("actions").appendChild(b);
     });
-    $("build").innerHTML = "";
-    BUILDS.forEach(bd => {
-      const b = document.createElement("button");
-      const n = needOf(bd);
-      b.className = "act"; b.dataset.id = bd.id;
-      b.innerHTML = `<span class="ic">${bd.icon}</span>${bd.name}<small>${bd.can() ? "🪵 " + n : "✓ tamam"}</small>`;
-      b.disabled = S.over || !bd.can() || S.wood < n;
-      b.onclick = () => doBuild(bd);
-      $("build").appendChild(b);
-    });
+    if ($("mCraft").classList.contains("show")) renderCraft();
     drawCamp(performance.now());
     saveGame();
   }
@@ -1365,6 +1522,10 @@
   $("btnSound").onclick = () => { sound = !sound; store.set("ada_sound", sound); renderMenu(); beep(600); };
   $("btnEat").onclick = eat;
   $("btnChest").onclick = chest;
+  $("btnCraft").onclick = openCraft;
+  $("btnCraftOk").onclick = () => $("mCraft").classList.remove("show");
+  $("btnFire").onclick = () => doBuild(FIRE);
+  $("btnMap").onclick = () => { if (S && S.mapPieces) showNote(S.mapPieces - 1, false); };
   $("btnContinue").onclick = continueGame;
 
   // Android geri tuşu: uygulama çağırır. true = oyun içinde halledildi, false = uygulamadan çıkılabilir
@@ -1372,6 +1533,8 @@
     const open = id => $(id).classList.contains("show"), on = id => $(id).classList.contains("active");
     if (open("mHelp")) { $("mHelp").classList.remove("show"); return true; }
     if (open("mLog")) { $("mLog").classList.remove("show"); return true; }
+    if (open("mCraft")) { $("mCraft").classList.remove("show"); return true; }
+    if (open("mNote")) { $("mNote").classList.remove("show"); afterChange(); return true; }
     if (open("mConfirm")) { $("mConfirm").classList.remove("show"); return true; }
     if (open("mName")) { $("mName").classList.remove("show"); nameCb = null; return true; }
     if (open("mOver")) { $("mOver").classList.remove("show"); renderMenu(); show("menu"); return true; }
@@ -1393,7 +1556,8 @@
     setMode(m) { mode = m; }, start, startFight, playerTurn, loadGame, saveGame, continueGame, askName,
     get A() { return A; }, animBusy: () => animBusy(),
     doAction: id => doAction(ACTIONS.find(a => a.id === id)),
-    doBuild: id => doBuild(BUILDS.find(b => b.id === id)), eat, drink, chest,
+    doBuild: id => doBuild(id === "fire" ? FIRE : BUILDS.find(b => b.id === id)), eat, drink, chest, findBottle, openCraft,
+    dig: () => doAction(DIG),
   };
 })();
 </script>

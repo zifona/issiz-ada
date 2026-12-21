@@ -191,6 +191,11 @@ class _OyunEkraniState extends State<OyunEkrani> {
     _reklam = null;
     var odulKazanildi = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      // Reklam ekrana gelince oyuna haber ver: oyun artık reklam bitene kadar bekler.
+      onAdShowedFullScreenContent: (_) {
+        _web.runJavaScript(
+            'window.adaReklamBasladi && window.adaReklamBasladi();');
+      },
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);

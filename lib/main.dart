@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:games_services/games_services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -20,6 +21,13 @@ const String testOdulluReklamId = 'ca-app-pub-3940256099942544/5224354917';
 const String _odulluReklamAyari = String.fromEnvironment('ADMOB_ODULLU_ID');
 String get odulluReklamId =>
     _odulluReklamAyari.isEmpty ? testOdulluReklamId : _odulluReklamAyari;
+
+/// Google Play Oyun Hizmetleri skor tabloları (Play Console → Skor tabloları)
+const Map<String, String> skorTablolari = {
+  'kolay': 'CgkI16eY-pQeEAIQAQ',
+  'orta': 'CgkI16eY-pQeEAIQAg',
+  'zor': 'CgkI16eY-pQeEAIQAw',
+};
 
 /// Oyunun kayıtları telefonda bu önekle saklanır.
 const String kayitOneki = 'oyun_';
@@ -68,6 +76,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
   RewardedAd? _reklam;
   bool _reklamYukleniyor = false;
   bool _reklamlarBasladi = false;
+  bool _oyunHizmetiAcik = false;
 
   @override
   void initState() {
@@ -81,11 +90,14 @@ class _OyunEkraniState extends State<OyunEkrani> {
       // Oyun "reklam izle" düğmesine basılınca buraya haber verir.
       ..addJavaScriptChannel('AdaReklam',
           onMessageReceived: (_) => _odulluReklamGoster())
+      // Oyun skor gönderir ya da liderlik tablosunu açmak ister.
+      ..addJavaScriptChannel('AdaSkor', onMessageReceived: _skorMesaji)
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
             _sayfaHazir = true;
             _kayitlariOyunaGonder();
+            _oyunaHizmetDurumuBildir();
             if (mounted) setState(() => _acilisGosteriliyor = false);
           },
         ),
@@ -94,6 +106,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
 
     _kayitlariAc();
     _reklamIzniVeBaslat();
+    _oyunHizmetineGir();
   }
 
   // ---------------- Kayıtlar ----------------
@@ -213,6 +226,49 @@ class _OyunEkraniState extends State<OyunEkrani> {
 
   void _oyunaSonucBildir(bool odul) {
     _web.runJavaScript('window.adaOdul && window.adaOdul($odul);');
+  }
+
+  // ---------------- Liderlik tablosu (Google Play Oyun Hizmetleri) ----------------
+
+  Future<void> _oyunHizmetineGir() async {
+    try {
+      await GameAuth.signIn();
+      _oyunHizmetiAcik = await GameAuth.isSignedIn;
+    } catch (_) {
+      _oyunHizmetiAcik = false;
+    }
+    _oyunaHizmetDurumuBildir();
+  }
+
+  void _oyunaHizmetDurumuBildir() {
+    if (!_sayfaHazir) return;
+    _web.runJavaScript(
+        'window.adaOyunHizmeti && window.adaOyunHizmeti($_oyunHizmetiAcik);');
+  }
+
+  Future<void> _skorMesaji(JavaScriptMessage mesaj) async {
+    try {
+      final veri = jsonDecode(mesaj.message) as Map<String, dynamic>;
+      final tablo = skorTablolari[veri['mod']];
+      if (tablo == null) return;
+      if (!_oyunHizmetiAcik) await _oyunHizmetineGir();
+      if (veri['t'] == 'skor') {
+        final deger = veri['deger'];
+        if (!_oyunHizmetiAcik || deger is! num || deger < 1) return;
+        await Leaderboards.submitScore(
+          score: Score(androidLeaderboardID: tablo, value: deger.toInt()),
+        );
+      } else if (veri['t'] == 'tablo') {
+        if (!_oyunHizmetiAcik) {
+          _web.runJavaScript(
+              'window.adaTabloAcilamadi && window.adaTabloAcilamadi();');
+          return;
+        }
+        await Leaderboards.showLeaderboards(androidLeaderboardID: tablo);
+      }
+    } catch (_) {
+      // İnternet yoksa ya da giriş yapılmadıysa sessizce geç.
+    }
   }
 
   // ---------------- Geri tuşu ----------------

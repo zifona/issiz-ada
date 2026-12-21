@@ -39,6 +39,22 @@ if "com.google.android.gms.ads.APPLICATION_ID" not in m:
         f'            android:value="{admob_id}"/>'
     )
     m = m[:son] + meta + m[son:]
+# Google Play Oyun Hizmetleri (liderlik tablosu) proje kimliği
+OYUN_HIZMETLERI_ID = os.environ.get("PGS_APP_ID", "").strip() or "1036417110999"
+if "com.google.android.gms.games.APP_ID" not in m:
+    bas = m.index("<application")
+    son = m.index(">", bas) + 1
+    m = m[:son] + (
+        '\n        <meta-data\n'
+        '            android:name="com.google.android.gms.games.APP_ID"\n'
+        '            android:value="@string/game_services_project_id"/>'
+    ) + m[son:]
+deger = Path("android/app/src/main/res/values")
+deger.mkdir(parents=True, exist_ok=True)
+(deger / "oyun_hizmetleri.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+    f'    <string name="game_services_project_id" translatable="false">{OYUN_HIZMETLERI_ID}</string>\n'
+    '</resources>\n', encoding="utf-8")
 manifest.write_text(m, encoding="utf-8")
 print("AndroidManifest.xml düzenlendi")
 
@@ -55,6 +71,7 @@ Path("android/app/proguard-rules.pro").write_text("""
 -keep class androidx.startup.** { *; }
 -keep class * implements androidx.startup.Initializer { <init>(); }
 -keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.gms.games.** { *; }
 -dontwarn com.google.android.gms.**
 """.lstrip(), encoding="utf-8")
 print("proguard-rules.pro yazıldı")

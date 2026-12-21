@@ -3,7 +3,7 @@ description: Issız Ada - Hayatta Kal. Gemisi batan bir kazazedenin korsanlarla 
 publish_to: 'none'
 
 # Sürüm adı. Derleme numarası GitHub'da her derlemede otomatik artar.
-version: 1.2.0+1
+version: 1.3.0+1
 
 environment:
   sdk: ^3.5.0
@@ -15,6 +15,7 @@ dependencies:
   webview_flutter: any
   google_mobile_ads: any
   shared_preferences: any
+  games_services: ^5.4.2
 
 dev_dependencies:
   flutter_test:

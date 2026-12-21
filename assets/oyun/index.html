@@ -215,6 +215,7 @@
       <div class="mode-desc" id="modeDesc"></div>
       <button class="btn-ghost" id="btnContinue" style="display:none">↩ Oyuna Devam Et</button>
       <button class="btn-primary" id="btnStart">▶ OYUNA BAŞLA</button>
+      <button class="btn-ghost" id="btnBoard">🏆 Liderlik Tablosu</button>
       <div class="menu-row">
         <button class="btn-ghost" id="btnHelp">📖 Nasıl Oynanır</button>
         <button class="btn-ghost" id="btnSound">🔊 Ses: Açık</button>
@@ -287,6 +288,7 @@
       <p id="overTxt"></p>
       <div class="btns">
         <button class="btn-ad" id="btnRevive">🎬 Reklam izle, ikinci şans</button>
+        <button class="btn-ghost" id="btnOverBoard">🏆 Sıralamadaki yerini gör</button>
         <button class="btn-primary" id="btnRestart">↻ Yeniden Başla</button>
         <button class="btn-ghost" id="btnMenu">Ana Ekran</button>
       </div>
@@ -445,9 +447,23 @@
     return true;
   }
 
+  // ---- Google Play liderlik tablosu (uygulamada AdaSkor köprüsü) ----
+  let boardReady = false;
+  window.adaOyunHizmeti = ok => { boardReady = !!ok; };
+  window.adaTabloAcilamadi = () => toast("Google Play Oyunlar'a bağlanılamadı");
+  function sendScore(m, v) {
+    try { if (window.AdaSkor && v > 0) window.AdaSkor.postMessage(JSON.stringify({ t: "skor", mod: m, deger: v })); } catch {}
+  }
+  function openBoard(m) {
+    if (!window.AdaSkor) return toast("Liderlik tablosu telefondaki uygulamada açılır");
+    sendScore(m, store.get("ada_best_" + m, 0));
+    try { window.AdaSkor.postMessage(JSON.stringify({ t: "tablo", mod: m })); } catch {}
+  }
+
   // ---- rekor: her yeni günde güncellenir ----
   function updateBest() {
     const k = "ada_best_" + S.mode, b = store.get(k, 0);
+    sendScore(S.mode, S.day);
     if (S.day > b) {
       store.set(k, S.day);
       if (S.bestAtStart > 0 && !S.recordToast) { S.recordToast = true; toast(`🏆 Yeni rekor: ${S.day} gün!`); beep(990, .3, "triangle"); }
@@ -1503,6 +1519,8 @@
 
   $("modes").onclick = e => { const m = e.target.closest("button")?.dataset.m; if (m) { mode = m; store.set("ada_mode", m); renderMenu(); beep(600); } };
   $("btnStart").onclick = startClicked;
+  $("btnBoard").onclick = () => openBoard(mode);
+  $("btnOverBoard").onclick = () => openBoard(S ? S.mode : mode);
   $("btnConfirmYes").onclick = () => { $("mConfirm").classList.remove("show"); start(); };
   $("btnConfirmNo").onclick = () => { $("mConfirm").classList.remove("show"); continueGame(); };
   $("btnName").onclick = () => askName();

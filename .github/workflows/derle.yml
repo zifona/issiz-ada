@@ -74,7 +74,13 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk cikti/issiz-ada-telefona-kur.apk
           cp build/app/outputs/bundle/release/app-release.aab cikti/issiz-ada-play-store.aab
 
+      # Play Store dosyası ayrı: içinde APK olmadığı için tarayıcı "tehlikeli" uyarısı vermez
       - uses: actions/upload-artifact@v4
         with:
-          name: issiz-ada-${{ github.run_number }}
-          path: cikti/
+          name: play-store-aab-${{ github.run_number }}
+          path: cikti/issiz-ada-play-store.aab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telefona-kur-apk-${{ github.run_number }}
+          path: cikti/issiz-ada-telefona-kur.apk

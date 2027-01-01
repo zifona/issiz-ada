@@ -67,7 +67,7 @@ class OyunEkrani extends StatefulWidget {
   State<OyunEkrani> createState() => _OyunEkraniState();
 }
 
-class _OyunEkraniState extends State<OyunEkrani> {
+class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
   late final WebViewController _web;
   SharedPreferences? _kayitlar;
   bool _sayfaHazir = false;
@@ -81,6 +81,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -92,12 +93,16 @@ class _OyunEkraniState extends State<OyunEkrani> {
           onMessageReceived: (_) => _odulluReklamGoster())
       // Oyun skor gönderir ya da liderlik tablosunu açmak ister.
       ..addJavaScriptChannel('AdaSkor', onMessageReceived: _skorMesaji)
+      // Oyuncu reklam iznini değiştirmek ister (Avrupa).
+      ..addJavaScriptChannel('AdaGizlilik',
+          onMessageReceived: (_) => _gizlilikAyarlariniAc())
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
             _sayfaHazir = true;
             _kayitlariOyunaGonder();
             _oyunaHizmetDurumuBildir();
+            _gizlilikDugmesiniBildir();
             if (mounted) setState(() => _acilisGosteriliyor = false);
           },
         ),
@@ -153,6 +158,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
         ConsentRequestParameters(),
         () {
           ConsentForm.loadAndShowConsentFormIfRequired((FormError? _) {
+            _gizlilikDugmesiniBildir();
             _reklamlariBaslat();
           });
         },
@@ -161,6 +167,26 @@ class _OyunEkraniState extends State<OyunEkrani> {
     } catch (_) {
       _reklamlariBaslat();
     }
+  }
+
+  /// İzin formu gereken ülkelerde oyunun menüsünde "Gizlilik ayarları" görünür.
+  Future<void> _gizlilikDugmesiniBildir() async {
+    if (!_sayfaHazir) return;
+    try {
+      final durum = await ConsentInformation.instance
+          .getPrivacyOptionsRequirementStatus();
+      final gerekli = durum == PrivacyOptionsRequirementStatus.required;
+      await _web.runJavaScript(
+          'window.adaGizlilik && window.adaGizlilik($gerekli);');
+    } catch (_) {}
+  }
+
+  void _gizlilikAyarlariniAc() {
+    try {
+      ConsentForm.showPrivacyOptionsForm((FormError? _) {
+        _gizlilikDugmesiniBildir();
+      });
+    } catch (_) {}
   }
 
   Future<void> _reklamlariBaslat() async {
@@ -282,8 +308,17 @@ class _OyunEkraniState extends State<OyunEkrani> {
     await SystemNavigator.pop();
   }
 
+  /// Uygulama arka plana geçince ya da reklam açılınca ortam sesleri susar.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_sayfaHazir) return;
+    final arkada = state != AppLifecycleState.resumed;
+    _web.runJavaScript('window.adaArka && window.adaArka($arkada);');
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _reklam?.dispose();
     super.dispose();
   }

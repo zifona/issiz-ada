@@ -67,7 +67,7 @@
   .chip.on{border-color:var(--orange);color:#ffd59b}
   .camp{position:relative;flex:1;min-height:96px;margin:10px 16px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#5ab8ff}
   .camp canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-  .caption{position:absolute;left:0;right:0;top:0;padding:7px 46px 16px 10px;font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000;
+  .caption{position:absolute;left:0;right:0;top:0;padding:7px 88px 16px 10px;font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000;
            background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;pointer-events:none}
   .logbtn{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.45);font-size:16px;z-index:2}
   .camp .float{font-size:17px;z-index:3}
@@ -78,6 +78,9 @@
   .box input:focus{border-color:var(--sand)}
   .menu-top{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
   .namechip{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;color:#ffe7c7}
+  .wxbtn{right:46px}
+  .dogbtn{position:absolute;right:6px;top:46px;z-index:2;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.55);border:1px solid rgba(242,200,121,.6);font-size:13px;font-weight:700;color:#ffe2b0}
+  .privacy{background:none;font-size:13px;color:#cfe0ea;text-decoration:underline;padding:4px}
   .use{display:flex;gap:8px;padding:10px 16px 0}
   .use button{flex:1;padding:10px;border-radius:12px;background:rgba(95,207,128,.14);border:1px solid rgba(95,207,128,.4);font-size:14px;font-weight:600}
   .chip.btn{cursor:pointer;font-weight:700}
@@ -150,7 +153,16 @@
   .skill small{font-size:11px;font-weight:600;opacity:.85}
   .skill:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
   .sk-atk{background:#e4573d;color:#fff}.sk-def{background:#3d8be4;color:#fff}
+  .sk-heal{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;padding:9px 6px;background:#2f9e5a;color:#fff}
   .sk-crit{background:#f2c12e;color:#3a2600}.sk-run{background:#46515c;color:#fff}
+
+  .spr.d{left:1%;bottom:66px}
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;display:none}
+  .stage.w-yagmur{filter:saturate(.8) brightness(.88)}
+  .stage.w-yagmur::after{display:block;background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(220,240,255,.45) 22px 24px);background-size:200% 60px;animation:rain .35s linear infinite;-webkit-mask-image:repeating-linear-gradient(0deg,#000 0 12px,transparent 12px 26px);mask-image:repeating-linear-gradient(0deg,#000 0 12px,transparent 12px 26px)}
+  @keyframes rain{to{background-position:-24px 60px}}
+  .stage.w-sis::after{display:block;background:linear-gradient(rgba(225,232,236,.35),rgba(225,232,236,.62))}
+  .stage.w-sicak::after{display:block;background:linear-gradient(rgba(255,150,40,.3),rgba(255,210,90,.1))}
 
   /* ---------- PENCERELER ---------- */
   .modal{position:absolute;inset:0;z-index:10;background:rgba(5,12,20,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
@@ -220,6 +232,7 @@
         <button class="btn-ghost" id="btnHelp">📖 Nasıl Oynanır</button>
         <button class="btn-ghost" id="btnSound">🔊 Ses: Açık</button>
       </div>
+      <button class="privacy" id="btnPrivacy" style="display:none">🔒 Gizlilik ayarları</button>
     </div>
   </section>
 
@@ -238,6 +251,8 @@
       <canvas id="campCv"></canvas>
       <div class="caption" id="caption"></div>
       <button class="logbtn" id="btnLog" aria-label="Olaylar">📜</button>
+      <button class="logbtn wxbtn" id="btnWx" aria-label="Hava durumu">☀️</button>
+      <button class="dogbtn" id="btnDog" style="display:none">🐕</button>
     </div>
     <div class="use">
       <button id="btnEat">🍖 Ye</button>
@@ -264,6 +279,7 @@
       <div class="sea"></div>
       <div class="palm"></div>
       <div class="ground"></div>
+      <canvas id="cvD" class="spr d idle"></canvas>
       <canvas id="cvP" class="spr p idle"></canvas>
       <canvas id="cvE" class="spr e idle"></canvas>
     </div>
@@ -277,6 +293,7 @@
       <button class="skill sk-def" id="skDef">🛡️ Savun<small>⚡ +12 · hasar yarıya</small></button>
       <button class="skill sk-crit" id="skCrit">💥 Kritik Vuruş<small>⚡ -20 · %55 isabet</small></button>
       <button class="skill sk-run" id="skRun">🏃 Kaç<small>%50 şans</small></button>
+      <button class="skill sk-heal" id="skHeal">❤️ İyileş<small>🍖 -1 · +25 can</small></button>
     </div>
   </section>
 
@@ -306,6 +323,10 @@
         <li><b>🔨 Üret</b> menüsünden olta, mızrak, balta ve barınağı 3 seviyeye kadar geliştir. <b>Fidan</b> dikersen birkaç gün sonra meyve verir.</li>
         <li>Kıyıya vuran <b>şişelerdeki notları</b> topla. 4 parça birleşince hazine haritası tamamlanır!</li>
         <li>Günler geçtikçe yeni düşmanlar çıkar: 🦀 yengecin kabuğu serttir, 🐍 yılan zehirler, 🎯 nişancı nişan alır, 🐊 timsah suya dalar, 🍲 aşçı iyileşir. Her dövüşün başında ipucunu oku!</li>
+        <li><b>Hava</b> her gün değişebilir: 🌧️ yağmurda su bol ama ateş zor yanar, 🌫️ siste düşman çok ama kaçmak kolay, 🔥 sıcakta çabuk susarsın ama gece üşümezsin. Sahnedeki hava simgesine dokun.</li>
+        <li><b>🪨 Taş, 🟫 deri ve 🔩 demir</b> keşiften ve dövüşlerden çıkar. Bunlarla <b>🛡️ zırh</b> yap, daha az hasar al.</li>
+        <li>Keşifte aç bir <b>🐕 köpeğe</b> rastlayabilirsin. 4 kez beslersen dostun olur, dövüşte yardım eder ve baskınlara karşı uyarır. Üç günde bir yemek ister.</li>
+        <li>Dövüşte <b>❤️ İyileş</b> ile yemek yiyip can toplayabilirsin. Her dövüşte 2 hakkın var.</li>
         <li>Can bitince oyun biter. Amaç: olabildiğince çok gün hayatta kalmak!</li>
       </ul>
       <div class="btns"><button class="btn-primary" id="btnHelpOk">Anladım</button></div>
@@ -405,6 +426,8 @@
     return { mode: m, day: 1, phase: 0, hp: 100, food: st[0], water: st[1], energy: 100,
              wood: 0, meals: st[2], bottles: st[3], fire: false, shelter: 0, rod: false, spear: false,
              rodLv: 0, spearLv: 0, axeLv: 0, trees: [], mapPieces: 0, treasureFound: false,
+             stone: 0, hide: 0, iron: 0, armorLv: 0, weather: "acik",
+             dog: 0, dogFed: 0, dogDay: 0, dogToday: 0, dogHungry: false,
              wins: 0, poison: 0, chestDay: -99, revived: false, over: false, inFight: false, afterFight: null,
              bestAtStart: store.get("ada_best_" + m, 0), recordToast: false, log: [] };
   }
@@ -482,17 +505,68 @@
       o.stop(actx.currentTime + dur);
     } catch {}
   }
+  // gürültü tabanlı sesler: yağmur, dalga, ateş çıtırtısı, zırh
+  let nbuf;
+  function noise(dur, freq, vol, type = "bandpass", q = 1, loop = false) {
+    if (!sound || FAST) return null;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!nbuf) { nbuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), n = actx.currentTime;
+      src.buffer = nbuf; src.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
+      src.connect(f); f.connect(g); g.connect(actx.destination);
+      if (loop) { g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(vol, n + 1); src.start(0, Math.random()); }
+      else { g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(vol, n + dur * .25); g.gain.exponentialRampToValueAtTime(0.0001, n + dur); src.start(0, Math.random()); src.stop(n + dur); }
+      return { src, g };
+    } catch { return null; }
+  }
+  const sfx = {
+    bark() { [0, 190].forEach(ms => later(ms, () => { beep(420, .09, "sawtooth"); noise(.1, 900, .12); })); },
+    clank() { beep(1850, .16, "triangle"); beep(1320, .2, "square"); noise(.08, 4200, .08); },
+    heal() { [520, 660, 880].forEach((f, i) => later(i * 90, () => beep(f, .15, "triangle"))); },
+  };
+  // ortam sesleri yalnızca oyun açıkken ve uygulama öndeyken çalar
+  let rainSnd = null, waveAt = 0, crackAt = 0, away = false;
+  function ambient(now) {
+    const on = S && !S.over && sound && !away && !document.hidden && ($("game").classList.contains("active") || $("fight").classList.contains("active"));
+    const rain = on && S.weather === "yagmur";
+    if (rain && !rainSnd) rainSnd = noise(0, 1800, .035, "lowpass", .5, true);
+    if (!rain && rainSnd) { try { rainSnd.src.stop(); } catch {} rainSnd = null; }
+    if (!on || !actx) return;
+    if (now > waveAt) { waveAt = now + 5000 + Math.random() * 3000; noise(2.6, 500, .03, "lowpass", .5); }
+    if (S.fire && now > crackAt) { crackAt = now + 250 + Math.random() * 900; noise(.05, 2600, .05); }
+  }
+  window.adaArka = v => { away = !!v; ambient(performance.now()); };
   const later = (ms, fn) => FAST ? fn() : setTimeout(fn, ms);
 
   function say(msg) { S.log.unshift(msg); S.log = S.log.slice(0, 30); }
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1400); }
+
+  // ---- hava durumu: her sabah yeniden belirlenir ----
+  const WEATHER = {
+    acik:   { icon: "☀️", name: "Açık hava", info: "Her şey yolunda, işlerini yapmak için güzel bir gün.", thirst: 1 },
+    yagmur: { icon: "🌧️", name: "Yağmur", info: "Su toplarken +1 su ve daha az susarsın. Ama odunlar ıslak: ateş 3 odun ister.", thirst: 0.6 },
+    sis:    { icon: "🌫️", name: "Sis", info: "Keşifte düşmana rastlamak kolay, kritik vuruş zor. Ama siste kaçmak daha kolay (%70).", thirst: 1 },
+    sicak:  { icon: "🔥", name: "Kavurucu sıcak", info: "Çok daha çabuk susarsın. Ama gece ateşsiz de üşümezsin.", thirst: 1.6 },
+  };
+  const WX = () => WEATHER[S.weather] || WEATHER.acik;
+  function newWeather() {
+    const q = Math.random();
+    S.weather = q < .5 ? "acik" : q < .7 ? "yagmur" : q < .83 ? "sis" : "sicak";
+  }
+  function showWeather() { const w = WX(); showInfo(w.icon, w.name, w.info); }
+  function showInfo(icon, title, text) {
+    $("eventBox").innerHTML = `<div class="big">${icon}</div><h2>${title}</h2><p>${text}</p><div class="btns"><button class="btn-primary">Tamam</button></div>`;
+    $("eventBox").querySelector("button").onclick = () => $("mEvent").classList.remove("show");
+    $("mEvent").classList.add("show");
+  }
 
   const hard = () => 1 + (S.day - 1) * M().rate;
   const scarce = () => S.day * (M().rate / 0.07);
   function spend(energy) {
     S.energy = clamp(S.energy - energy);
     S.food = clamp(S.food - 5 * hard() * M().decay);
-    S.water = clamp(S.water - 7 * hard() * M().decay);
+    S.water = clamp(S.water - 7 * hard() * M().decay * WX().thirst);
   }
 
   const ACTIONS = [
@@ -505,11 +579,12 @@
         if (chance(Math.max(0.25, 0.8 - scarce() * 0.025))) { S.meals += 1; say("🥥 Hindistan cevizi ve meyve buldun."); beep(620); }
         else say("🥥 Ağaçlar boş çıktı. Ada tükeniyor...");
     }},
-    { id: "water", icon: "🫙", name: "Su topla", cost: 10, run() {
-        const n = scarce() > 12 && chance(0.4) ? 1 : rnd(1, 2); S.bottles += n; say(`🫙 Kaynaktan ${n} kap su doldurdun.`); beep(700);
+    { id: "water", icon: "🏺", name: "Su topla", cost: 10, run() {
+        const n = (scarce() > 12 && chance(0.4) ? 1 : rnd(1, 2)) + (S.weather === "yagmur" ? 1 : 0); S.bottles += n; say(`🏺 Kaynaktan ${n} kap su doldurdun.`); beep(700);
     }},
     { id: "wood", icon: "🪵", name: "Odun topla", cost: 15, run() {
-        const n = rnd(2, 3) + S.axeLv; S.wood += n; say(`🪵 ${n} odun topladın.` + (S.axeLv ? " (balta sayesinde)" : "")); beep(500);
+        const n = rnd(2, 3) + S.axeLv; S.wood += n; const st = chance(.3) ? 1 : 0; S.stone += st;
+        say(`🪵 ${n} odun${st ? " ve 1 taş" : ""} topladın.` + (S.axeLv ? " (balta sayesinde)" : "")); beep(500);
     }},
     { id: "explore", icon: "🧭", name: "Keşfet", cost: 20, run() { explore(); } },
     { id: "rest", icon: "😴", name: "Dinlen", cost: -30, run() { say("😴 Gölgede dinlendin. Enerjin toplandı."); } },
@@ -526,11 +601,15 @@
       info: ["Balık tutmak çok daha kolay.", "Bazen 2 balık birden.", "Neredeyse her seferinde 2-3 balık."],
       run() { S.rodLv++; S.rod = true; say(S.rodLv === 1 ? "🪝 Bir olta yaptın. Balık tutmak artık çok daha kolay." : `🪝 Oltanı geliştirdin (seviye ${S.rodLv}/3).`); } },
     { id: "spear", icon: "🔱", name: "Mızrak", max: 3, lv: () => S.spearLv,
-      cost: () => ({ wood: [4, 6, 8][S.spearLv] }),
+      cost: () => [{ wood: 4 }, { wood: 5, stone: 2 }, { wood: 6, iron: 2 }][S.spearLv],
       info: ["Dövüşte +6 hasar.", "Dövüşte +10 hasar.", "Dövüşte +14 hasar."],
       run() { S.spearLv++; S.spear = true; say(S.spearLv === 1 ? "🔱 Sivri bir mızrak yaptın. Düşmanlara daha sert vuracaksın!" : `🔱 Mızrağını geliştirdin (seviye ${S.spearLv}/3).`); } },
+    { id: "armor", icon: "🛡️", name: "Zırh", max: 3, lv: () => S.armorLv,
+      cost: () => [{ wood: 5, stone: 2 }, { hide: 3, stone: 2 }, { iron: 3, hide: 2 }][S.armorLv],
+      info: ["Tahta zırh: dövüşte %10 az hasar.", "Deri zırh: dövüşte %20 az hasar.", "Demir zırh: dövüşte %30 az hasar."],
+      run() { S.armorLv++; sfx.clank(); say(`🛡️ ${ARMOR[S.armorLv]} kuşandın. Dövüşte %${S.armorLv * 10} daha az hasar alacaksın!`); } },
     { id: "axe", icon: "🪓", name: "Balta", max: 3, lv: () => S.axeLv,
-      cost: () => ({ wood: [4, 6, 8][S.axeLv] }),
+      cost: () => [{ wood: 4 }, { wood: 5, stone: 2 }, { wood: 6, iron: 1 }][S.axeLv],
       info: ["Ağaç keserken +1 odun.", "Ağaç keserken +2 odun.", "Ağaç keserken +3 odun."],
       run() { S.axeLv++; say(S.axeLv === 1 ? "🪓 Taştan bir balta yaptın. Artık daha çok odun keseceksin!" : `🪓 Baltanı geliştirdin (seviye ${S.axeLv}/3).`); } },
     { id: "tree", icon: "🌱", name: "Fidan dik", max: 3, lv: () => S.trees.length,
@@ -538,27 +617,36 @@
       info: ["3 gün sonra büyür, sonra iki günde bir meyve verir.", "3 gün sonra büyür, sonra iki günde bir meyve verir.", "3 gün sonra büyür, sonra iki günde bir meyve verir."],
       run() { S.trees.push(S.day); say(`🌱 Bir hindistan cevizi fidanı diktin (${S.trees.length}/3). Üç gün sonra büyüyecek.`); } },
   ];
-  const FIRE = { id: "fire", cost: () => ({ wood: 2 }),
+  const ARMOR = ["", "Tahta zırh", "Deri zırh", "Demir zırh"];
+  const FIRE = { id: "fire", cost: () => ({ wood: S.weather === "yagmur" ? 3 : 2 }),
     run() { S.fire = true; say("🔥 Ateş yaktın. Bu gece sıcak ve güvende olacaksın."); } };
-  const canPay = c => S.wood >= (c.wood || 0) && S.meals >= (c.meals || 0);
-  const costTxt = c => [c.wood && `🪵 ${c.wood}`, c.meals && `🍖 ${c.meals}`].filter(Boolean).join(" ");
+  const MATS = { wood: ["🪵", "odun"], meals: ["🍖", "yiyecek"], bottles: ["🏺", "su"], stone: ["🪨", "taş"], hide: ["🟫", "deri"], iron: ["🔩", "demir"] };
+  const canPay = c => Object.keys(c).every(k => S[k] >= c[k]);
+  const costTxt = c => Object.keys(c).filter(k => c[k]).map(k => `${MATS[k][0]} ${c[k]}`).join(" ");
 
   function explore() {
-    const r = Math.random();
-    if (r < 0.25) { const w = rnd(1, 3), m = rnd(0, 1), b = rnd(0, 1); S.wood += w; S.meals += m; S.bottles += b;
-      say(`🧭 Kıyıda bir enkaz buldun: ${w} odun${m ? ", 1 yiyecek" : ""}${b ? ", 1 kap su" : ""}.`); beep(880); }
-    else if (r < 0.45) { startFight(); }
-    else if (r < 0.55) { showEvent(EVENTS.boar); }
-    else if (r < 0.65) { const d = Math.round(10 * M().storm); S.hp = clamp(S.hp - d); say(`🧭 Kayalıklarda düşüp yaralandın. (-${d} can)`); beep(200, .15, "square"); }
-    else if (r < 0.74) { showEvent(EVENTS.cave); }
-    else if (r < 0.82) { findBottle(); }
+    const r = Math.random(), fog = S.weather === "sis" ? 0.08 : 0;
+    if (r < 0.24) { const w = rnd(1, 3), m = rnd(0, 1), b = rnd(0, 1), d = chance(.35) ? 1 : 0; S.wood += w; S.meals += m; S.bottles += b; S.iron += d;
+      say(`🧭 Kıyıda bir enkaz buldun: ${w} odun${m ? ", 1 yiyecek" : ""}${b ? ", 1 kap su" : ""}${d ? ", 1 demir" : ""}.`); beep(880); }
+    else if (r < 0.43 + fog) { startFight(); }
+    else if (r < 0.53 + fog) { showEvent(EVENTS.boar); }
+    else if (r < 0.62 + fog) { const d = Math.round(10 * M().storm); S.hp = clamp(S.hp - d); say(`🧭 Kayalıklarda düşüp yaralandın. (-${d} can)`); beep(200, .15, "square"); }
+    else if (r < 0.70) { showEvent(EVENTS.cave); }
+    else if (r < 0.78) { findBottle(); }
+    else if (r < 0.88 && S.day >= 2 && !S.dog) { sfx.bark(); showEvent(EVENTS.dog); }
+    else if (r < 0.95) { const n = rnd(1, 2); S.stone += n; say(`🪨 Kayalıkların dibinden ${n} taş topladın.`); beep(480, .1, "square"); }
     else say("🧭 Adanın iç kısımlarını gezdin ama işe yarar bir şey bulamadın.");
   }
 
   const EVENTS = {
+    dog: { icon: "🐕", title: "Aç bir köpek!", text: "Gemiden kurtulmuş bir köpek uzaktan sana bakıyor. Adı tasmasında yazıyor: Karabaş. Onu 4 kez beslersen sana güvenir.",
+      choices: [
+        { label: "🍖 Yemek ver (1 yiyecek)", run() { S.dog = 1; if (S.meals > 0) feedDog(true); else say("🐕 Verecek yemeğin yok ama köpek seni kampına kadar takip etti."); } },
+        { label: "↩️ Yoluna devam et", run() { say("🐕 Köpek arkandan bakakaldı. Belki yine karşılaşırsınız."); } },
+      ]},
     boar: { icon: "🐗", title: "Yaban domuzu!", text: "Çalıların arasından öfkeli bir yaban domuzu fırladı.",
       choices: [
-        { label: "⚔️ Mücadele et", run() { if (chance(S.spear ? 0.75 : 0.5)) { S.meals += 3; say("🐗 Domuzu alt ettin! 3 öğünlük et kazandın."); }
+        { label: "⚔️ Mücadele et", run() { if (chance((S.spear ? 0.75 : 0.5) + (dogHelps() ? 0.1 : 0))) { S.meals += 3; S.hide += 1; say("🐗 Domuzu alt ettin! 3 öğünlük et ve 1 deri kazandın."); }
                                           else { const d = Math.round(20 * M().enemy); S.hp = clamp(S.hp - d); say(`🐗 Domuz seni fena yaraladı. (-${d} can)`); } } },
         { label: "🏃 Kaç", run() { S.energy = clamp(S.energy - 10); say("🏃 Koşarak kaçtın. Yoruldun ama güvendesin."); } },
       ]},
@@ -576,6 +664,26 @@
         { label: "🙈 Boş ver", run() { say("🍾 Şişeyi kumda bıraktın."); } },
       ]},
   };
+
+  // ---- köpek: 0 yok, 1 kampta ama ürkek, 2 evcil ----
+  const DOG_NEED = 4, DOG_PER_DAY = 2;
+  const dogHelps = () => S.dog === 2 && !S.dogHungry;
+  const canFeed = () => (S.dog === 1 && S.dogToday < DOG_PER_DAY) || (S.dog === 2 && S.dogHungry);
+  function feedDog(quiet) {
+    if (!S || !S.dog || S.over || S.inFight || (!quiet && animBusy())) return;
+    if (S.dog === 2 && !S.dogHungry) return showInfo("🐕", "Karabaş", "Karnı tok, keyfi yerinde. Dövüşte sana yardım eder, gece baskınlarına karşı havlar. Üç günde bir 1 yiyecek yer.");
+    if (!canFeed()) return toast("Karabaş bugünlük doydu, yarın yine besle");
+    if (S.meals <= 0) return toast("Verecek yiyeceğin yok");
+    S.meals--; sfx.bark();
+    if (S.dog === 2) { S.dogHungry = false; S.dogDay = S.day; say("🐕 Karabaş karnını doyurdu, yine yanında!"); }
+    else {
+      S.dogFed++; S.dogToday++;
+      if (S.dogFed >= DOG_NEED) { S.dog = 2; S.dogDay = S.day; say("🐕 Karabaş artık senin dostun! Dövüşlerde yanında olacak."); if (!quiet) showInfo("🐕", "Yeni bir dostun var!", "Karabaş sana güvendi. Dövüşte düşmanı ısırır, gece korsanlara karşı havlar. Üç günde bir 1 yiyecek yer."); }
+      else say(`🐕 Karabaş yemeğini yedi, sana biraz daha güveniyor (${S.dogFed}/${DOG_NEED}).`);
+    }
+    campFloat("❤️", L().sea - 8, "heal");
+    if (!quiet) afterChange();
+  }
 
   // Önceki kazazede Denizci Halil'in notları: 4'ü birleşince hazine haritası olur
   const NOTES = [
@@ -618,8 +726,8 @@
   }
   const DIG = { id: "dig", icon: "⛏️", name: "Hazineyi kaz", cost: 25, run() {
     S.treasureFound = true;
-    S.meals += 5; S.bottles += 5; S.wood += 6; S.hp = 100;
-    say("💰 HAZİNEYİ BULDUN! Karasakal'ın sandığından 5 yiyecek, 5 su, 6 odun ve bir şifalı iksir çıktı. Canın tamamen doldu!");
+    S.meals += 5; S.bottles += 5; S.wood += 6; S.iron += 3; S.hp = 100;
+    say("💰 HAZİNEYİ BULDUN! Karasakal'ın sandığından 5 yiyecek, 5 su, 6 odun, 3 demir ve bir şifalı iksir çıktı. Canın tamamen doldu!");
     beep(1046, .4, "triangle");
   }};
 
@@ -641,7 +749,8 @@
     const notes = [];
     S.food = clamp(S.food - 20 * hard() * M().decay);
     S.water = clamp(S.water - 25 * hard() * M().decay);
-    if (!S.fire) { const c = Math.round(8 * hard() * M().storm); S.hp = clamp(S.hp - c); notes.push(`ateşsiz gece üşüttü (-${c} can)`); }
+    if (!S.fire && S.weather === "sicak") notes.push("sıcak gecede ateşe gerek kalmadı");
+    else if (!S.fire) { const c = Math.round(8 * hard() * M().storm); S.hp = clamp(S.hp - c); notes.push(`ateşsiz gece üşüttü (-${c} can)`); }
     if (chance(Math.min(0.45, (0.12 + S.day * 0.012) * M().storm))) {
       const dmg = Math.round([25, 12, 5, 0][S.shelter] * hard() * M().storm);
       S.hp = clamp(S.hp - dmg); S.bottles += 1;
@@ -654,11 +763,18 @@
     let fruits = 0;
     S.trees.forEach(d => { const age = S.day - d; if (age >= 3 && (age - 3) % 2 === 0) fruits++; });
     if (fruits) { S.meals += fruits; notes.push(`ağaçların ${fruits} meyve verdi`); }
+    const oldWx = S.weather; newWeather();
+    if (S.weather === "yagmur") { S.bottles++; notes.push("yağmur kaplarını doldurdu (+1 su)"); }
+    S.dogToday = 0;
+    if (S.dog === 2 && !S.dogHungry && S.day - S.dogDay >= 3) {
+      if (S.meals > 0) { S.meals--; S.dogDay = S.day; notes.push("Karabaş 1 yiyecek yedi"); }
+      else { S.dogHungry = true; notes.push("Karabaş aç kaldı"); }
+    }
     updateBest();
-    say(`🌙 Gece geçti${notes.length ? ": " + notes.join(", ") : ", sakin bir uyku çektin"}. ${S.day}. gün başladı.`);
+    say(`🌙 Gece geçti${notes.length ? ": " + notes.join(", ") : ", sakin bir uyku çektin"}. ${S.day}. gün başladı.` + (S.weather !== oldWx ? ` ${WX().icon} ${WX().name}.` : ""));
     beep(330, .2, "triangle");
     if (S.hp <= 0) return;
-    if (S.day >= 4 && chance(0.12 * M().enemy)) { say("🏴‍☠️ Şafakta korsanlar kampına baskın yaptı!"); startFight(null, true); }
+    if (S.day >= 4 && chance(0.12 * M().enemy * (dogHelps() ? 0.5 : 1))) { say("🏴‍☠️ Şafakta korsanlar kampına baskın yaptı!"); startFight(null, true); }
     else if (chance(S.mapPieces < 4 && !S.treasureFound ? 0.2 : 0.1)) findBottle();
   }
 
@@ -674,8 +790,8 @@
     if (a.cost > 0 && S.energy < a.cost) { toast("Yeterli enerjin yok, dinlen!"); beep(160, .12, "square"); return; }
     playAnim(a.id, ANIM_DUR[a.id] || 900, null, () => {
       if (S.over || S.inFight) return;
-      const before = { meals: S.meals, bottles: S.bottles, wood: S.wood };
-      if (a.cost < 0) { S.energy = clamp(S.energy - a.cost); S.food = clamp(S.food - 4 * hard() * M().decay); S.water = clamp(S.water - 5 * hard() * M().decay); }
+      const before = {}; Object.keys(MATS).forEach(k => before[k] = S[k]);
+      if (a.cost < 0) { S.energy = clamp(S.energy - a.cost); S.food = clamp(S.food - 4 * hard() * M().decay); S.water = clamp(S.water - 5 * hard() * M().decay * WX().thirst); }
       else spend(a.cost);
       a.run();
       resultAnim(a.id, before);
@@ -691,7 +807,7 @@
   }
 
   function renderCraft() {
-    $("craftWood").textContent = `Elinde: 🪵 ${S.wood} odun · 🍖 ${S.meals} yiyecek`;
+    $("craftWood").textContent = "Elinde: " + ["wood", "stone", "hide", "iron", "meals"].map(k => `${MATS[k][0]} ${S[k]}`).join(" · ");
     const box = $("craftList"); box.innerHTML = "";
     BUILDS.forEach(b => {
       const lv = b.lv(), full = lv >= b.max, c = full ? null : b.cost();
@@ -716,7 +832,7 @@
     if (b.lv && b.lv() >= b.max) return;
     const c = b.cost();
     if (!canPay(c)) { toast(`Gerekli: ${costTxt(c)}`); return; }
-    S.wood -= c.wood || 0; S.meals -= c.meals || 0; b.run(); beep(560); afterChange();
+    Object.keys(c).forEach(k => S[k] -= c[k]); b.run(); beep(560); afterChange();
     playAnim("b_" + b.id, 1100, null, () => {
       const fx = workX("b_" + b.id);
       if (fx !== homeX()) playAnim("back", 500, { from: fx, item: null });
@@ -919,35 +1035,35 @@
     tayfa:    { name: "Korsan Tayfa", day: 1, kind: "normal", pirate: true, hp: 30, atk: [5, 9], rows: SPR_PIRATE, scale: 6,
                 pal: { r:"#d23c3c", R:"#8e1f1f", T:"#24324f", t:"#eeeeee" },
                 meet: "🏴‍☠️ Kumsalda bir korsan tayfayla burun buruna geldin!", tip: "Kılıcını kaldırınca Savun.",
-                reward: { meals: 2, bottles: 1, wood: 0 } },
+                reward: { meals: 2, bottles: 1, wood: 0, iron: .4 } },
     yengec:   { name: "Dev Yengeç", day: 2, kind: "armor", hp: 28, atk: [5, 8], rows: SPR_CRAB, scale: 6,
                 pal: { c:"#e85d3a", C:"#b83a20", e:"#ffffff", k:"#e85d3a", o:"#f07a4a", O:"#c4502c", l:"#b83a20" },
                 meet: "🦀 Kayaların arasından kocaman bir yengeç çıktı!", tip: "Kabuğu sert: normal vuruş az işler, Kritik Vuruş kullan.",
-                reward: { meals: 3, bottles: 0, wood: 0 } },
+                reward: { meals: 3, bottles: 0, wood: 0, stone: 1 } },
     yilan:    { name: "Zehirli Yılan", day: 3, kind: "poison", hp: 20, atk: [3, 6], rows: SPR_SNAKE, scale: 6,
                 pal: { g:"#5cb85c", G:"#2e7d32", e:"#ffeb3b", r:"#e53935" },
                 meet: "🐍 Otların arasında tıslayan bir yılan var!", tip: "Isırırsa zehirlenirsin. Çabuk bitir.",
-                reward: { meals: 1, bottles: 1, wood: 0 } },
+                reward: { meals: 1, bottles: 1, wood: 0, hide: 1 } },
     nisanci:  { name: "Korsan Nişancı", day: 4, kind: "sniper", pirate: true, hp: 24, atk: [6, 9], rows: SPR_SNIPER, scale: 6,
                 pal: { r:"#3f8f3f", R:"#255c25", T:"#3b3b3b", t:"#d8cfb8" },
                 meet: "🏴‍☠️ Tüfekli bir korsan seni gördü!", tip: "Nişan alınca 🎯 mutlaka Savun.",
-                reward: { meals: 1, bottles: 2, wood: 1 } },
+                reward: { meals: 1, bottles: 2, wood: 1, iron: 1 } },
     lostromo: { name: "Korsan Lostromo", day: 5, kind: "normal", pirate: true, hp: 45, atk: [7, 11], rows: SPR_PIRATE, scale: 6,
                 pal: { r:"#2f7bd6", R:"#1b4b8a", T:"#5a2a2a", t:"#e8d9c0" },
                 meet: "🏴‍☠️ İri yarı bir korsan lostromo yolunu kesti!", tip: "Güçlü ama yavaş. Enerjini idareli kullan.",
-                reward: { meals: 2, bottles: 2, wood: 2 } },
+                reward: { meals: 2, bottles: 2, wood: 2, iron: 1 } },
     timsah:   { name: "Timsah", day: 6, kind: "dive", hp: 42, atk: [7, 11], rows: SPR_CROC, scale: 6,
                 pal: { g:"#4e8f3a", G:"#2f5e22", e:"#ffeb3b", k:"#2f5e22", w:"#ffffff", l:"#9ccc65" },
                 meet: "🐊 Su kenarında bir timsah sana doğru sürünüyor!", tip: "Suya dalınca vuramazsın: Savun ve bekle.",
-                reward: { meals: 4, bottles: 0, wood: 0 } },
+                reward: { meals: 4, bottles: 0, wood: 0, hide: 2 } },
     asci:     { name: "Korsan Aşçı", day: 7, kind: "healer", pirate: true, hp: 40, atk: [6, 10], rows: SPR_COOK, scale: 6,
                 pal: { r:"#ffffff", T:"#ffffff" },
                 meet: "🏴‍☠️ Elinde kepçeyle bir korsan aşçı geldi!", tip: "Yemek yiyip iyileşir. Hızlı ve sert vur.",
-                reward: { meals: 4, bottles: 1, wood: 0 } },
+                reward: { meals: 4, bottles: 1, wood: 0, iron: 1 } },
     kaptan:   { name: "Kaptan Karasakal", day: 10, kind: "normal", pirate: true, boss: true, hp: 75, atk: [9, 14], rows: SPR_PIRATE, scale: 7,
                 pal: { r:"#1b1b1b", R:"#000000", T:"#a01d2b", t:"#c9a227", b:"#111111" },
                 meet: "☠️ Korsanların kaptanı Karasakal karşında!", tip: "Kaçamazsın. Savunmayı doğru zamanla.",
-                reward: { meals: 4, bottles: 4, wood: 3 } },
+                reward: { meals: 4, bottles: 4, wood: 3, iron: 2 } },
   };
 
   function drawSprite(cv, rows, pal, scale) {
@@ -962,6 +1078,21 @@
     }));
   }
 
+  const SPR_DOG = [
+    "........n.n.",
+    "n.......nnn.",
+    "n......nneno",
+    ".n.nnnnnwwww",
+    "..nnnnnnnw..",
+    "..nnnnnwww..",
+    "..n.n..n.n..",
+    "..w.w..w.w..",
+  ];
+  const PAL_DOG = { n: "#c98d4b", w: "#f2dcb8", e: "#1b1b1b", o: "#1b1b1b" };
+  // zırh karakterin gömleğinin üstünde görünür
+  const ARMOR_PAL = [{}, { w: "#a9743a", W: "#6b4320" }, { w: "#7a4526", W: "#c9a26b" }, { w: "#b9c6cf", W: "#6f808c" }];
+  const playerPal = () => ({ ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}), ...ARMOR_PAL[S.armorLv || 0] });
+
   let F = null; // dövüş durumu
   function pickEnemy(pirateOnly) {
     if (S.day >= 10 && chance(0.2)) return "kaptan";
@@ -971,7 +1102,7 @@
 
   function startFight(type, pirateOnly) {
     const key = type || pickEnemy(pirateOnly), base = ENEMIES[key];
-    const k = M().enemy * (1 + S.day * 0.03);
+    const k = M().enemy * (1 + S.day * 0.03 + Math.max(0, S.day - 20) * 0.04); // 20. günden sonra düşmanlar hızla güçlenir
     F = { key, base, hp: Math.round(base.hp * k), max: Math.round(base.hp * k), atk: base.atk.map(v => Math.round(v * k)),
           defending: false, charging: false, stunned: false, submerged: false, heals: 2, busy: false, lost: false };
     S.inFight = true; S.poison = 0;
@@ -985,7 +1116,9 @@
   function drawFightScene() {
     const base = F.base;
     const prow = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
-    drawSprite($("cvP"), prow, { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) }, 6);
+    drawSprite($("cvP"), prow, playerPal(), 6);
+    $("cvD").style.display = dogHelps() ? "" : "none"; drawSprite($("cvD"), SPR_DOG, PAL_DOG, 4); $("cvD").className = "spr d idle";
+    $("stage").className = "stage w-" + S.weather;
     drawSprite($("cvE"), base.rows, base.pirate ? { ...PAL_PIRATE_BASE, ...base.pal } : base.pal, base.scale);
     $("cvP").className = "spr p idle"; $("cvE").className = "spr e idle" + (F.submerged ? " dive" : "");
     document.querySelectorAll(".badge,.float").forEach(n => n.remove());
@@ -1027,10 +1160,15 @@
     $("skDef").disabled = lock;
     $("skCrit").disabled = lock || S.energy < 20;
     $("skRun").disabled = lock || F.base.boss;
-    $("skRun").querySelector("small").textContent = F.base.boss ? "kaptandan kaçılmaz" : "%50 şans";
+    $("skRun").querySelector("small").textContent = F.base.boss ? "kaptandan kaçılmaz" : `%${runP() * 100} şans`;
+    $("skCrit").querySelector("small").textContent = `⚡ -20 · %${Math.round(critP() * 100)} isabet`;
+    const left = HEALS - (F.healed || 0);
+    $("skHeal").disabled = lock || left <= 0 || S.meals <= 0 || S.hp >= 100;
+    $("skHeal").querySelector("small").textContent = left <= 0 ? "bu dövüşte hakkın bitti" : S.meals <= 0 ? "yiyeceğin yok" : `🍖 -1 · +25 can · ${left} hak`;
     saveGame();
   }
 
+  const HEALS = 2, critP = () => S.weather === "sis" ? 0.45 : 0.55, runP = () => S.weather === "sis" ? 0.7 : 0.5;
   function playerDmg() { return rnd(8, 13) + [0, 6, 10, 14][S.spearLv || 0]; }
 
   function hitEnemy(dmg, crit) {
@@ -1043,6 +1181,7 @@
 
   function playerTurn(kind) {
     if (!F || F.busy) return;
+    if (kind === "heal" && ((F.healed || 0) >= HEALS || S.meals <= 0 || S.hp >= 100)) return;
     F.busy = true; F.defending = false;
     if (kind === "atk") {
       S.energy = clamp(S.energy - 5);
@@ -1055,20 +1194,30 @@
     } else if (kind === "crit") {
       S.energy = clamp(S.energy - 20);
       if (F.submerged) whiff("🌊 Timsah suyun altında, kritik vuruş boşa gitti!");
-      else if (chance(0.55)) {
+      else if (chance(critP())) {
         const d = Math.round(playerDmg() * 2.2); hitEnemy(d, true);
         fLog(F.base.kind === "armor" ? `💥 Kabuğu kırdın! ${d} hasar.` : `💥 Kritik vuruş! ${d} hasar.`);
       } else whiff("💨 Kritik vuruş ıskaladı!");
     } else if (kind === "def") {
       F.defending = true; S.energy = clamp(S.energy + 12);
       floatTxt("cvP", "🛡️", "heal"); fLog("🛡️ Savunmaya geçtin."); beep(420);
+    } else if (kind === "heal") {
+      F.healed = (F.healed || 0) + 1; S.meals--; S.poison = 0;
+      const h = Math.min(25, 100 - S.hp); S.hp = clamp(S.hp + 25);
+      floatTxt("cvP", "+" + h, "heal"); fLog(`❤️ Bir şeyler yiyip toparlandın: +${h} can.`); sfx.heal();
     } else if (kind === "run") {
-      if (chance(0.5)) {
+      if (chance(runP())) {
         F.lost = S.meals > 0; if (F.lost) S.meals--;
         fLog("🏃 Kaçmayı başardın!"); renderFight();
         return later(700, () => endFight("run"));
       }
       fLog("🏃 Kaçamadın! Önünü kesti.");
+    }
+    // köpek bazen düşmanı ısırır
+    if (dogHelps() && F.hp > 0 && !F.submerged && chance(.35)) {
+      const d = rnd(4, 7); F.hp = Math.max(0, F.hp - d);
+      later(420, () => { anim("cvD", "lunge-r", 260); sfx.bark(); floatTxt("cvE", "🐕 -" + d); });
+      fLog($("fLog").textContent + ` 🐕 Karabaş ısırdı: ${d} hasar!`);
     }
     renderFight();
     if (F.hp <= 0) return later(700, () => endFight("win"));
@@ -1087,7 +1236,7 @@
     if (F.stunned) { F.stunned = false; return idle(`😵 ${b.name} sersemledi, sıra yine sende!`); }
 
     let dmg = 0, msg, heavy = false;
-    const roll = () => rnd(F.atk[0], F.atk[1]);
+    const roll = () => Math.max(1, Math.round(rnd(F.atk[0], F.atk[1]) * (1 - .1 * (S.armorLv || 0))));
 
     if (k === "healer" && F.heals > 0 && F.hp < F.max * 0.5 && chance(0.6)) {
       const h = Math.round(F.max * 0.3); F.hp = Math.min(F.max, F.hp + h); F.heals--;
@@ -1131,7 +1280,7 @@
     S.hp = clamp(S.hp - dmg);
     anim("cvE", "lunge-l", 220);
     if (dmg > 0) later(180, () => { anim("cvP", "hit", 350); floatTxt("cvP", "-" + dmg); });
-    beep(180, .1, "square");
+    beep(180, .1, "square"); if (dmg > 0 && S.armorLv) later(180, sfx.clank);
     fLog(msg);
     F.defending = false;
     if (S.hp <= 0) { renderFight(); return later(800, () => endFight("lose")); }
@@ -1142,8 +1291,9 @@
     const base = F.base;
     badge(null); $("cvE").classList.remove("dive");
     if (result === "win") {
-      const r = base.reward; S.meals += r.meals; S.bottles += r.bottles; S.wood += r.wood; S.wins++;
-      const parts = [r.meals && `${r.meals} yiyecek`, r.bottles && `${r.bottles} su`, r.wood && `${r.wood} odun`].filter(Boolean).join(", ");
+      const got = []; S.wins++;
+      Object.keys(MATS).forEach(k => { const v = base.reward[k] || 0, n = v < 1 ? (v && chance(v) ? 1 : 0) : v; if (n) { S[k] += n; got.push(`${n} ${MATS[k][1]}`); } });
+      const parts = got.join(", ");
       say(`🏆 ${base.name} yenildi! Ganimet: ${parts}.`);
       beep(880, .25, "triangle");
     } else if (result === "run") say(`🏃 ${base.name} karşısından kaçtın` + (F.lost ? ", ama kaçarken 1 yiyecek düşürdün." : "."));
@@ -1196,9 +1346,9 @@
 
   // Hamlenin sonucu: kazanılanlar sahnede yazı olarak çıkar, karakter elinde taşıyarak kampa döner.
   function resultAnim(type, before) {
-    const g = { meals: S.meals - before.meals, bottles: S.bottles - before.bottles, wood: S.wood - before.wood };
+    const g = {}; Object.keys(MATS).forEach(k => g[k] = S[k] - before[k]);
     const item = g.meals > 0 ? (type === "fish" ? "fish" : "coco") : g.bottles > 0 ? "jar" : g.wood > 0 ? "logs" : null;
-    const parts = [g.meals > 0 && `🍖+${g.meals}`, g.bottles > 0 && `🫙+${g.bottles}`, g.wood > 0 && `🪵+${g.wood}`].filter(Boolean);
+    const parts = Object.keys(MATS).filter(k => g[k] > 0).map(k => `${MATS[k][0]}+${g[k]}`);
     const from = workX(type);
     if (parts.length) campFloat(parts.join(" "), Math.max(from, 4) + 6, "heal");
     else if (type === "fish" || type === "fruit") campFloat("…", from + 6, "miss");
@@ -1251,7 +1401,7 @@
       case "b_fire": case "b_shelter": {
         const to = workX(a.type); out.x = walk(home, to, p / .3); out.flip = to < home;
         out.y = p < .3 ? step : (Math.floor(now / 110) % 2 ? 1 : 0); break; }
-      case "eat": case "drink": case "b_rod": case "b_spear": case "b_axe": out.y = Math.floor(now / 120) % 2 ? 1 : 0; break;
+      case "eat": case "drink": case "b_rod": case "b_spear": case "b_axe": case "b_armor": out.y = Math.floor(now / 120) % 2 ? 1 : 0; break;
     }
     return out;
   }
@@ -1267,15 +1417,20 @@
 
     // gökyüzü: sabah / öğle / akşam
     const ph = Math.min(S.phase, 2);
-    const SKY = [["#ffc98f", "#9ad8ff"], ["#4aa8f0", "#bfe9ff"], ["#5a2a5f", "#ff9a5a"]][ph];
+    const SKY = [["#ffc98f", "#9ad8ff"], ["#4aa8f0", "#bfe9ff"], ["#5a2a5f", "#ff9a5a"]][ph].slice();
+    const wx = S.weather;
+    if (wx === "yagmur") { SKY[0] = ["#7d8fa3", "#6f8599", "#3c4058"][ph]; SKY[1] = ["#a9bac6", "#a3b6c4", "#7a7288"][ph]; }
+    if (wx === "sis") { SKY[0] = ["#c9cfd2", "#b9c8d0", "#77748a"][ph]; SKY[1] = ["#e2e6e6", "#dfe8ea", "#b3a3a8"][ph]; }
+    if (wx === "sicak") { SKY[0] = ["#ffb35c", "#ffb04a", "#7a2a3f"][ph]; SKY[1] = ["#ffe2a0", "#ffe9b0", "#ff8a3a"][ph]; }
     const grd = c.createLinearGradient(0, 0, 0, g); grd.addColorStop(0, SKY[0]); grd.addColorStop(1, SKY[1]);
     c.fillStyle = grd; c.fillRect(0, 0, W, g);
     const sp = [[.24, .62], [.5, .3], [.84, .55]][ph], sx = W * sp[0], sy = Math.max(5, (g - 6) * sp[1]);
     const sunC = ph === 2 ? "#ff7a3a" : "#ffe066";
-    P(sx - 3, sy - 2, 6, 4, sunC); P(sx - 2, sy - 3, 4, 6, sunC);
+    if (wx === "sicak") { P(sx - 6, sy - 1, 12, 2, "rgba(255,224,102,.5)"); P(sx - 1, sy - 6, 2, 12, "rgba(255,224,102,.5)"); P(sx - 4, sy - 4, 8, 8, "#ffd23f"); }
+    else if (wx !== "yagmur") { P(sx - 3, sy - 2, 6, 4, sunC); P(sx - 2, sy - 3, 4, 6, sunC); }
     for (let i = 0; i < 2; i++) {
       const cx = ((t * 2 + i * W * .6) % (W + 24)) - 12, cy = 5 + i * 6;
-      P(cx, cy, 9, 2, "#ffffff"); P(cx + 2, cy - 1, 5, 1, "#ffffff");
+      const cc = wx === "yagmur" ? "#56657a" : "#ffffff", cw = wx === "yagmur" ? 22 : 9; P(cx, cy, cw, 2, cc); P(cx + 2, cy - 1, cw - 4, 1, cc);
     }
     // arkadaki deniz, kum, öndeki deniz
     P(0, g - 5, W, 5, "#3aa0e0"); P(0, g - 5, W, 1, "#8fd3ff");
@@ -1327,11 +1482,11 @@
     }
 
     // odun yığını
-    const n = Math.min(S.wood, 6), wx = l.wood;
+    const n = Math.min(S.wood, 6), wdx = l.wood;
     const spots = [[0, 0], [4, 0], [8, 0], [2, -2], [6, -2], [4, -4]];
     for (let i = 0; i < n; i++) {
       const [dx, dy] = spots[i];
-      P(wx + dx, g - 2 + dy, 4, 1, "#8a5a2b"); P(wx + dx, g - 1 + dy, 4, 1, "#6b4320"); P(wx + dx, g - 2 + dy, 1, 2, "#c9a26b");
+      P(wdx + dx, g - 2 + dy, 4, 1, "#8a5a2b"); P(wdx + dx, g - 1 + dy, 4, 1, "#6b4320"); P(wdx + dx, g - 2 + dy, 1, 2, "#c9a26b");
     }
 
     // ateş
@@ -1354,10 +1509,20 @@
       if (p > .7) for (let i = 0; i < 4; i++) P(cx + 3 + Math.cos(t * 5 + i * 1.6) * 5, cy - 5 + Math.sin(t * 5 + i * 1.6) * 3, 1, 1, "#fff3a0");
     }
 
+    // köpek kampta bekler
+    if (S.dog) {
+      const dx = l.sea - 11, dy = g - 7 + 2, wag = Math.floor(now / 220) % 2;
+      SPR_DOG.forEach((row, ry) => [...row].forEach((ch, rx) => {
+        if (ch === "." || (rx < 2 && ry < 3 && S.dog === 2 && wag && ry === 1)) return;
+        P(dx + 11 - rx, dy + ry, 1, 1, PAL_DOG[ch]);
+      }));
+      if (canFeed()) P(dx + 2, dy - 4 - wag, 2, 2, "#ff8c42");
+    }
+
     // karakter
     const po = pose(now);
     const rows = S.spear ? SPR_PLAYER.map((r, i) => i < 3 ? r.slice(0, 11) + "t" : r) : SPR_PLAYER;
-    const pal = { ...PAL_PLAYER, ...(S.spear ? SPEAR_TIP : {}) };
+    const pal = playerPal();
     const pyTop = g - 16 + po.y;
     rows.forEach((row, ry) => {
       if (po.sit && ry > 12) return;
@@ -1406,7 +1571,7 @@
       }
       if (a.type === "b_tree" && p > .3)
         for (let i = 0; i < 3; i++) P(handX - 2 + Math.cos(t * 8 + i * 2) * 2, g - 2 - Math.abs(Math.sin(t * 8 + i)) * 3, 1, 1, "#d4a95e");
-      if (["b_fire", "b_shelter", "b_rod", "b_spear", "b_axe"].includes(a.type) && p > .3) {
+      if (["b_fire", "b_shelter", "b_rod", "b_spear", "b_axe", "b_armor"].includes(a.type) && p > .3) {
         const cx = a.type === "b_fire" ? fx + 2 : a.type === "b_shelter" ? shx + 7 : po.x + 6;
         for (let i = 0; i < 5; i++) P(cx + Math.cos(t * 6 + i * 1.3) * 6, g - 8 + Math.sin(t * 6 + i * 1.3) * 5, 1, 1, "#fff3a0");
       }
@@ -1418,6 +1583,14 @@
         if (it === "logs") { P(ix - 1, iy, 6, 1, "#8a5a2b"); P(ix - 1, iy + 1, 6, 1, "#6b4320"); P(ix - 1, iy, 1, 2, "#c9a26b"); }
       }
     }
+
+    // hava
+    if (wx === "yagmur") for (let i = 0; i < 34; i++) {
+      const rx = (i * 29 + 7 + Math.floor(t * 14)) % (W + 6), ry = (i * 17 + Math.floor(t * 60)) % H;
+      P(rx, ry, 1, 3, "rgba(205,228,245,.7)");
+    }
+    if (wx === "sis") for (let i = 0; i < 4; i++) P(((t * 3 * (i % 2 ? 1 : -1) + i * 40) % W) - W * .2, g - 20 + i * 6, W * 1.4, 5, "rgba(235,240,242,.34)");
+    if (wx === "sicak") for (let i = 0; i < 8; i++) P((i * 23 + 5) % l.sea + Math.sin(t * 4 + i) * 1.5, g - 2 - ((t * 5 + i * 3) % 12), 1, 2, "rgba(255,240,190,.5)");
 
     // gece geçişi: kararır, yıldızlar ve ay çıkar, sonra sabah olur
     const dark = a && a.type === "night" ? Math.sin(Math.PI * p) : 0;
@@ -1438,6 +1611,7 @@
 
   // Sahne sürekli canlı: dalgalar, ateş, bulutlar
   setInterval(() => {
+    ambient(performance.now());
     if (!S || !$("game").classList.contains("active")) return;
     const now = performance.now();
     tickAnim(now);
@@ -1454,13 +1628,17 @@
       return `<div class="stat${v <= 20 ? " low" : ""}"><div class="lbl"><span>${s.icon} ${s.name}</span><b>${v}</b></div>
               <div class="bar"><i style="width:${v}%;background:${s.color}"></i></div></div>`;
     }).join("");
-    const tools = [S.rodLv && `🪝${S.rodLv}`, S.spearLv && `🔱${S.spearLv}`, S.axeLv && `🪓${S.axeLv}`].filter(Boolean).join(" ");
-    $("inv").innerHTML = `<span class="chip">🍖 ${S.meals}</span><span class="chip">🫙 ${S.bottles}</span><span class="chip">🪵 ${S.wood}</span>` +
+    const tools = [S.rodLv && `🪝${S.rodLv}`, S.spearLv && `🔱${S.spearLv}`, S.axeLv && `🪓${S.axeLv}`, S.armorLv && `🛡️${S.armorLv}`].filter(Boolean).join(" ");
+    $("inv").innerHTML = `<span class="chip">🍖 ${S.meals}</span><span class="chip">🏺 ${S.bottles}</span><span class="chip">🪵 ${S.wood}</span>` +
+      (["stone", "hide", "iron"].some(k => S[k]) ? `<span class="chip">${["stone", "hide", "iron"].filter(k => S[k]).map(k => MATS[k][0] + S[k]).join(" ")}</span>` : "") +
       (tools ? `<span class="chip on">${tools}</span>` : "");
     const mapOn = S.mapPieces > 0 && !S.treasureFound;
     $("btnMap").style.display = mapOn ? "" : "none";
     $("btnMap").textContent = S.mapPieces >= 4 ? "🗺️ Hazine!" : `🗺️ ${S.mapPieces}/4`;
-    $("btnFire").disabled = S.over || S.fire || S.wood < 2;
+    $("btnFire").disabled = S.over || S.fire || !canPay(FIRE.cost());
+    $("btnWx").textContent = WX().icon;
+    $("btnDog").style.display = S.dog ? "" : "none";
+    $("btnDog").textContent = S.dog === 2 ? (S.dogHungry ? "🐕 Aç! Besle" : "🐕 Karabaş") : canFeed() ? `🐕 Besle ${S.dogFed}/${DOG_NEED}` : `🐕 ${S.dogFed}/${DOG_NEED} · yarın`;
     $("btnFire").textContent = S.fire ? "🔥 Yanıyor" : "🔥 Ateş";
     $("btnCraft").disabled = S.over;
     $("caption").textContent = S.log[0] || "";
@@ -1561,6 +1739,12 @@
     return false;
   };
   $("btnDrink").onclick = drink;
+  $("btnWx").onclick = () => { if (S && !S.over) showWeather(); };
+  $("btnDog").onclick = () => feedDog();
+  $("skHeal").onclick = () => playerTurn("heal");
+  // Avrupa'daki oyuncular reklam iznini buradan değiştirebilir (düğmeyi uygulama gösterir)
+  window.adaGizlilik = v => { $("btnPrivacy").style.display = v ? "" : "none"; };
+  $("btnPrivacy").onclick = () => { try { window.AdaGizlilik.postMessage("ac"); } catch {} };
   $("skAtk").onclick = () => playerTurn("atk");
   $("skDef").onclick = () => playerTurn("def");
   $("skCrit").onclick = () => playerTurn("crit");
@@ -1574,7 +1758,7 @@
     setMode(m) { mode = m; }, start, startFight, playerTurn, loadGame, saveGame, continueGame, askName,
     get A() { return A; }, animBusy: () => animBusy(),
     doAction: id => doAction(ACTIONS.find(a => a.id === id)),
-    doBuild: id => doBuild(id === "fire" ? FIRE : BUILDS.find(b => b.id === id)), eat, drink, chest, findBottle, openCraft,
+    doBuild: id => doBuild(id === "fire" ? FIRE : BUILDS.find(b => b.id === id)), eat, drink, chest, findBottle, openCraft, feedDog, render,
     dig: () => doAction(DIG),
   };
 })();
